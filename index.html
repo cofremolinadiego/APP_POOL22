@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pool 22">
+<title>POOL 22</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-active: #fef9c3;
+    --text-active: #0f172a;
+    --accent: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --blue: #0284c7;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: #f8fafc; padding: 12px; }
+  .field { text-align: left; margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; margin-bottom: 6px; color: #cbd5e1; font-weight: 600; }
+  .field input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px; }
+  .btn { border: none; border-radius: 10px; padding: 13px 16px; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; transition: opacity 0.15s; display: inline-block; text-align: center; text-decoration: none; }
+  .btn:active { opacity: 0.8; }
+  .btn-green { background: var(--green); color: #052e16; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-dark { background: #0f172a; color: #fff; }
+  .btn-amber { background: var(--accent); color: #0f172a; }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-gray { background: #475569; color: #fff; }
+  .btn-pendiente-borde {
+    border: 3px solid #facc15 !important;
+    outline: 2px solid #facc15 !important;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.95) !important;
+  }
+
+  .topbar { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .brand-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; }
+  .brand-logo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--accent); background: #0f172a; }
+  .topbar h2 { margin: 0; color: var(--accent); font-size: 20px; text-align: center; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  .badge { background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #38bdf8; }
+  .ble-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; max-width: 480px; margin-left: auto; margin-right: auto; }
+  .ble-status { padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; text-align: center; background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+  .ble-status.connected { background: #064e3b; color: #a7f3d0; border-color: #10b981; }
+  .nav-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .nav-btns .btn { width: auto; padding: 8px 14px; font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .mesa-card { background: var(--card); border: 2px solid #334155; border-radius: 14px; padding: 14px; }
+  .mesa-card.activa { background: var(--card-active); color: var(--text-active); border-color: var(--accent); }
+  .mesa-card.mantencion { opacity: 0.68; border-color: #64748b; }
+  .mesa-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .mesa-title { font-size: 20px; font-weight: 800; }
+  .pill { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; }
+  .pill-off { background: #334155; color: #cbd5e1; }
+  .pill-on { background: var(--red); color: #fff; }
+  .pill-mnt { background: #f59e0b; color: #0f172a; }
+  .sub-info { font-size: 12px; opacity: 0.85; margin-bottom: 10px; font-weight: 600; }
+  .timer-box { background: rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.15); border-radius: 10px; padding: 10px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px; }
+  .mesa-card:not(.activa) .timer-box { background: #0f172a; border-color: #334155; color: #f8fafc; }
+  .tarifas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .tarifa-box { border: 1px solid rgba(148,163,184,0.4); border-radius: 10px; padding: 8px; text-align: center; }
+  .tarifa-lbl { font-size: 12px; opacity: 0.8; }
+  .tarifa-val { font-size: 18px; font-weight: 800; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 50; padding: 16px; overflow-y: auto; }
+  .modal-box { max-width: 480px; margin: 20px auto; background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 18px; }
+  .modal-box h3 { margin: 0 0 12px; color: var(--accent); }
+  .cfg-section { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .cfg-section h4 { margin: 0 0 10px; font-size: 14px; color: #38bdf8; }
+  .mnt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mnt-item { display: flex; align-items: center; gap: 8px; font-size: 13px; background: #1e293b; padding: 8px; border-radius: 8px; cursor: pointer; }
+  .mnt-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .res-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 14px; }
+  .res-table th, .res-table td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; }
+  .res-table th { color: #94a3b8; font-size: 12px; }
+  .res-table td:last-child, .res-table th:last-child { text-align: right; font-weight: 700; }
+  .res-total-row td { border-top: 2px solid var(--accent); border-bottom: none; color: var(--accent); font-size: 16px; font-weight: 800; padding-top: 10px; }
+  .log-viewer { max-height: 280px; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; font-family: monospace; line-height: 1.45; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+
+<div id="viewApp">
+  <div class="topbar">
+    <div class="brand-header">
+      <img src="icon.png" alt="" class="brand-logo" onerror="this.style.display='none'">
+      <h2>POOL 22</h2>
+    </div>
+    <div class="badges">
+      <div class="badge" id="lblFecha">FECHA: --/--/----</div>
+      <div class="badge" id="lblHora">HORA: --:--:--</div>
+    </div>
+    <div class="ble-bar">
+      <div id="bleStatus" class="ble-status">BLUETOOTH DESCONECTADO</div>
+      <button id="btnConectarBLE" class="btn btn-blue" style="padding:10px; font-size:14px;" onclick="conectarBluetooth()">CONECTAR BLUETOOTH</button>
+      <button id="btnInstalarApp" class="btn btn-green" style="display:none; padding:10px; font-size:14px;" onclick="instalarAppEnTelefono()">INSTALAR APP EN PANTALLA DE INICIO</button>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-purple" onclick="abrirResumen()">Resumen</button>
+      <button class="btn btn-amber" onclick="abrirConfig()">Configuraciones</button>
+    </div>
+  </div>
+
+  <div class="grid" id="gridMesas"></div>
+</div>
+
+<!-- MODAL COBRO -->
+<div id="modalCobro" class="modal">
+  <div class="modal-box">
+    <h3 id="cobroTitulo" style="font-size:22px;">Cobrar Mesa</h3>
+    <p id="cobroDetalle" style="font-size:20px; line-height:1.65; margin:12px 0;"></p>
+    <div style="display:grid; gap:10px; margin-top:14px;">
+      <button class="btn btn-green" id="btnCobrarSocio">COBRAR TARIFA SOCIO</button>
+      <button class="btn btn-amber" id="btnCobrarPublico">COBRAR TARIFA PÚBLICO</button>
+      <button class="btn btn-gray" onclick="cerrarModales()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL HISTORIAL ULTIMOS 3 COBROS POR MESA -->
+<div id="modalHistMesa" class="modal">
+  <div class="modal-box">
+    <h3 id="histMesaTitulo">Últimos 3 Cobros</h3>
+    <div id="histMesaContenido" class="cfg-section" style="margin-bottom:12px;">
+      Cargando...
+    </div>
+    <button class="btn btn-gray" onclick="cerrarModales()">Cerrar</button>
+  </div>
+</div>
+
+<!-- MODAL RESUMEN DIARIO POR MESA + CSV -->
+<div id="modalResumen" class="modal">
+  <div class="modal-box">
+    <h3>Resumen de Cobros del Día</h3>
+    <div class="cfg-section" style="margin-bottom:12px;">
+      <div id="resumenFechaLbl" style="font-size:12px; color:#94a3b8; margin-bottom:8px; font-weight:600;">Fecha: --/--/----</div>
+      <table class="res-table">
+        <thead>
+          <tr>
+            <th>Mesa</th>
+            <th>Cobros</th>
+            <th>Monto Recaudado</th>
+          </tr>
+        </thead>
+        <tbody id="resumenTbody">
+          <tr><td colspan="3" style="text-align:center; color:#94a3b8;">Cargando datos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:grid; gap:10px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-green" onclick="solicitarArchivoBLE('CSV', 'descargar')">Descargar CSV</button>
+        <button class="btn btn-purple" onclick="solicitarArchivoBLE('CSV', 'ver')">Ver / Copiar</button>
+      </div>
+      <button class="btn btn-gray" onclick="cerrarModales()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIGURACIONES -->
+<div id="modalConfig" class="modal">
+  <div class="modal-box">
+    <h3>Configuraciones del Sistema</h3>
+
+    <div class="cfg-section">
+      <h4>1. Tarifas por Minuto (Gracia 59s / Mín. 20 min / +1 min desde seg 31)</h4>
+      <div class="field">
+        <label>Tarifa Socio ($ CLP / min)</label>
+        <input type="number" id="cfgSocio" value="100">
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>Tarifa Público ($ CLP / min)</label>
+        <input type="number" id="cfgPublico" value="115">
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <h4>2. Fecha y Hora del Sistema</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Fecha (DD/MM/AAAA)</label>
+          <input type="text" id="cfgFecha" placeholder="12/12/2026">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Hora (HH:MM:SS)</label>
+          <input type="text" id="cfgHora" placeholder="18:30:00">
+        </div>
+      </div>
+      <button class="btn btn-purple" style="padding:9px; font-size:13px;" onclick="usarHoraCelular()">Copiar Fecha y Hora de este Dispositivo</button>
+    </div>
+
+    <div class="cfg-section">
+      <h4>3. Mesas en Mantención (Fuera de Servicio)</h4>
+      <div class="mnt-grid" id="cfgMntList"></div>
+    </div>
+
+    <div class="cfg-section">
+      <h4>4. Historial de Cobros (.CSV)</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <button class="btn btn-green" style="padding:10px; font-size:13px;" onclick="solicitarArchivoBLE('CSV', 'descargar')">Descargar CSV</button>
+        <button class="btn btn-purple" style="padding:10px; font-size:13px;" onclick="solicitarArchivoBLE('CSV', 'ver')">Ver / Copiar</button>
+      </div>
+      <button class="btn btn-red" style="padding:10px; font-size:13px;" onclick="limpiarHistorial()">Limpiar Historial de Cobros</button>
+    </div>
+
+    <div class="cfg-section">
+      <h4>5. Log de Acciones y Eventos (Retención 5 días)</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn btn-purple" style="padding:10px; font-size:13px;" onclick="solicitarArchivoBLE('LOG', 'ver')">Ver / Copiar Log</button>
+        <button class="btn btn-green" style="padding:10px; font-size:13px;" onclick="solicitarArchivoBLE('LOG', 'descargar')">Descargar Log</button>
+      </div>
+    </div>
+
+    <div style="display:grid; gap:10px; margin-top:14px;">
+      <button class="btn btn-green" onclick="guardarConfig()">GUARDAR CONFIGURACIÓN</button>
+      <button class="btn btn-gray" onclick="cerrarModales()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VISOR Y COPIA RAPIDA -->
+<div id="modalVisor" class="modal">
+  <div class="modal-box">
+    <h3 id="visorTitulo">Registros</h3>
+    <div id="visorContenido" class="log-viewer">Cargando...</div>
+    <div style="display:grid; gap:10px; margin-top:12px;">
+      <button class="btn btn-green" onclick="copiarTextoVisor()">COPIAR TODO</button>
+      <button class="btn btn-gray" onclick="cerrarVisor()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btnInst = document.getElementById("btnInstalarApp");
+  if (btnInst) btnInst.style.display = "block";
+});
+
+function instalarAppEnTelefono() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+    document.getElementById("btnInstalarApp").style.display = "none";
+  });
+}
+
+const SERVICE_UUID    = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const CHAR_CMD_UUID   = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+const CHAR_STATE_UUID = "cba1d466-344c-4be3-ab3f-189f80dd7518";
+const TOTAL_MESAS     = 8;
+
+let bleDevice = null;
+let charCmd = null;
+let charState = null;
+
+let stateData = {
+  fecha: "--/--/----",
+  hora: "--:--:--",
+  tSocio: 100,
+  tPub: 115,
+  mesas: Array.from({ length: TOTAL_MESAS }, () => ({ act: false, mnt: false, seg: 0, hini: "--:--:--", pnd: false }))
+};
+
+let textoVisorActual = "";
+let bufferArchivoBLE = "";
+let tipoArchivoBLE = "";
+let accionArchivoBLE = "";
+
+async function conectarBluetooth() {
+  if (!navigator.bluetooth) {
+    alert("Este navegador no soporta Web Bluetooth. Abre la app en Google Chrome en Android.");
+    return;
+  }
+  try {
+    actualizarEstadoBLE(false, "BUSCANDO EQUIPO BLUETOOTH...");
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "POOL_22" }],
+      optionalServices: [SERVICE_UUID]
+    });
+    bleDevice.addEventListener("gattserverdisconnected", onDesconectadoBLE);
+    await enlazarGATT();
+  } catch (err) {
+    actualizarEstadoBLE(false, "BLUETOOTH DESCONECTADO");
+  }
+}
+
+async function enlazarGATT() {
+  if (!bleDevice) return;
+  try {
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    charCmd = await service.getCharacteristic(CHAR_CMD_UUID);
+    charState = await service.getCharacteristic(CHAR_STATE_UUID);
+
+    await charState.startNotifications();
+    charState.addEventListener("characteristicvaluechanged", onDatosRecibidosBLE);
+
+    actualizarEstadoBLE(true, "CONECTADO POR BLUETOOTH");
+
+    const epoch = Math.floor(Date.now() / 1000) - (new Date().getTimezoneOffset() * 60);
+    await enviarComandoBLE("SYNC:" + epoch);
+  } catch (err) {
+    actualizarEstadoBLE(false, "REINTENTANDO CONEXIÓN BLUETOOTH...");
+  }
+}
+
+function onDesconectadoBLE() {
+  actualizarEstadoBLE(false, "DESCONECTADO - RECONECTANDO...");
+  setTimeout(() => {
+    if (bleDevice && !bleDevice.gatt.connected) {
+      enlazarGATT();
+    }
+  }, 2000);
+}
+
+function actualizarEstadoBLE(conectado, texto) {
+  const el = document.getElementById("bleStatus");
+  const btn = document.getElementById("btnConectarBLE");
+  el.textContent = texto;
+  if (conectado) {
+    el.classList.add("connected");
+    btn.textContent = "BLUETOOTH ENLAZADO OK";
+    btn.className = "btn btn-green";
+  } else {
+    el.classList.remove("connected");
+    btn.textContent = "CONECTAR BLUETOOTH";
+    btn.className = "btn btn-blue";
+  }
+}
+
+async function enviarComandoBLE(cmd) {
+  if (!charCmd || !bleDevice || !bleDevice.gatt.connected) {
+    alert("Primero presiona 'CONECTAR BLUETOOTH' para enlazar con el equipo.");
+    return false;
+  }
+  try {
+    const encoder = new TextEncoder();
+    await charCmd.writeValue(encoder.encode(cmd));
+    return true;
+  } catch (e) {
+    console.error("Error enviando comando BLE:", e);
+    return false;
+  }
+}
+
+function parsearSegmentoMesa(segStr) {
+  const sep = segStr.indexOf(":");
+  if (sep < 0) return;
+  const idx = parseInt(segStr.substring(0, sep), 10);
+  if (idx < 0 || idx >= TOTAL_MESAS) return;
+  const vals = segStr.substring(sep + 1).split(",");
+  if (vals.length >= 4) {
+    const act = vals[0] === "1";
+    const mnt = vals[1] === "1";
+    const seg = parseInt(vals[2], 10) || 0;
+    const pnd = vals.length >= 5 ? (vals[4] === "1") : (!act && !mnt && seg > 0);
+    stateData.mesas[idx] = {
+      act: act,
+      mnt: mnt,
+      seg: seg,
+      hini: vals[3],
+      pnd: pnd
+    };
+  }
+}
+
+function onDatosRecibidosBLE(event) {
+  const decoder = new TextDecoder("utf-8");
+  const raw = decoder.decode(event.target.value);
+  if (!raw) return;
+
+  if (raw.startsWith("A|")) {
+    const partes = raw.trim().split("|");
+    if (partes.length >= 6) {
+      stateData.fecha = partes[1];
+      stateData.hora = partes[2];
+      stateData.tSocio = parseInt(partes[3], 10) || 100;
+      stateData.tPub = parseInt(partes[4], 10) || 115;
+      for (let i = 5; i < partes.length; i++) {
+        parsearSegmentoMesa(partes[i]);
+      }
+      renderMesas();
+    }
+  } else if (raw.startsWith("B|")) {
+    const partes = raw.trim().split("|");
+    for (let i = 1; i < partes.length; i++) {
+      parsearSegmentoMesa(partes[i]);
+    }
+    renderMesas();
+  } else if (raw === "CSV_START" || raw === "LOG_START") {
+    bufferArchivoBLE = "";
+  } else if (raw.startsWith("CSV_DATA|") || raw.startsWith("LOG_DATA|")) {
+    bufferArchivoBLE += raw.substring(9);
+  } else if (raw === "CSV_END" || raw === "LOG_END") {
+    procesarArchivoRecibidoBLE();
+  } else if (raw.startsWith("HIST|")) {
+    renderizarHistorialMesa(raw);
+  }
+}
+
+function procesarArchivoRecibidoBLE() {
+  if (accionArchivoBLE === "resumen") {
+    renderizarTablaResumen(bufferArchivoBLE);
+  } else if (accionArchivoBLE === "ver") {
+    textoVisorActual = bufferArchivoBLE;
+    document.getElementById("visorContenido").textContent = bufferArchivoBLE;
+  } else if (accionArchivoBLE === "descargar") {
+    const nombre = tipoArchivoBLE === "CSV" ? "historial_pool_22.csv" : "log_eventos_pool_22.csv";
+    const blob = new Blob([bufferArchivoBLE], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    a.click();
+  }
+}
+
+function calcMinutosCobrables(sec) {
+  if (sec < 60) return 0;
+  let mins = Math.floor(sec / 60);
+  if ((sec % 60) >= 31) mins += 1;
+  if (mins < 20) mins = 20;
+  return mins;
+}
+
+function formatTime(sec) {
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return h + ":" + m + ":" + s;
+}
+
+function formatCLP(val) {
+  return "$" + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function renderMesas() {
+  document.getElementById("lblFecha").textContent = "FECHA: " + stateData.fecha;
+  document.getElementById("lblHora").textContent = "HORA: " + stateData.hora;
+
+  const grid = document.getElementById("gridMesas");
+  let html = "";
+  stateData.mesas.forEach((m, i) => {
+    const nombreMesa = "Mesa " + (i + 1);
+    const mins = calcMinutosCobrables(m.seg);
+    const cSocio = mins * stateData.tSocio;
+    const cPub = mins * stateData.tPub;
+    const esPendiente = Boolean(m.pnd) || (!m.act && !m.mnt && m.seg >= 60);
+
+    let pillHtml = `<div class="pill ${m.act ? 'pill-on' : 'pill-off'}">${m.act ? 'EN USO' : 'DISPONIBLE'}</div>`;
+    if (m.mnt) {
+      pillHtml = `<div class="pill pill-mnt">MANTENCIÓN</div>`;
+    }
+
+    let actionBtn = "";
+    if (m.mnt) {
+      actionBtn = `<button class="btn btn-gray" disabled style="opacity:0.6; cursor:not-allowed;">BLOQUEADA</button>`;
+    } else {
+      actionBtn = (m.act || esPendiente)
+        ? `<button class="btn btn-gray" disabled style="opacity:0.45; cursor:not-allowed;">APAGAR</button>`
+        : `<button class="btn btn-green" onclick="accionMesa(${i}, 'start')">ENCENDER</button>`;
+    }
+
+    const claseBordePendiente = esPendiente ? ' btn-pendiente-borde' : '';
+    const estiloBordeInline = esPendiente ? ' style="border: 3px solid #facc15; outline: 2px solid #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.95);"' : '';
+
+    html += `
+      <div class="mesa-card ${m.act ? 'activa' : ''} ${m.mnt ? 'mantencion' : ''}">
+        <div class="mesa-head">
+          <div class="mesa-title">${nombreMesa}</div>
+          ${pillHtml}
+        </div>
+        <div class="sub-info">${m.mnt ? 'Mesa deshabilitada por mantención' : 'Inicio: ' + m.hini + ' | Cobrado: ' + mins + ' min'}</div>
+        <div class="timer-box">${formatTime(m.seg)}</div>
+        <div class="tarifas">
+          <div class="tarifa-box">
+            <div class="tarifa-lbl">Socio</div>
+            <div class="tarifa-val">${formatCLP(cSocio)}</div>
+          </div>
+          <div class="tarifa-box">
+            <div class="tarifa-lbl">Público</div>
+            <div class="tarifa-val">${formatCLP(cPub)}</div>
+          </div>
+        </div>
+        <div class="actions">
+          ${actionBtn}
+          <button class="btn btn-dark${claseBordePendiente}"${estiloBordeInline} onclick="abrirCobro(${i}, ${mins}, ${cSocio}, ${cPub})">COBRAR / 0</button>
+          <button class="btn btn-blue" style="grid-column: 1 / -1; padding: 9px; font-size: 13px;" onclick="abrirHistorialMesa(${i})">Últimos 3 Cobros</button>
+        </div>
+      </div>
+    `;
+  });
+  grid.innerHTML = html;
+}
+
+function accionMesa(idx, cmd) {
+  if (cmd === "start") {
+    enviarComandoBLE("ON:" + idx);
+  } else if (cmd === "stop") {
+    enviarComandoBLE("OFF:" + idx);
+  }
+}
+
+function abrirCobro(idx, mins, cSocio, cPub) {
+  const nombreMesa = "Mesa " + (idx + 1);
+  document.getElementById("cobroTitulo").textContent = "Cobrar y Reiniciar " + nombreMesa;
+  document.getElementById("cobroDetalle").innerHTML =
+    `Tiempo cobrable: <b>${mins} minutos</b><br>` +
+    `• Tarifa Socio: <b>${formatCLP(cSocio)}</b><br>` +
+    `• Tarifa Público: <b>${formatCLP(cPub)}</b>`;
+
+  document.getElementById("btnCobrarSocio").onclick = () => confirmarCobro(idx, "Socio", mins, cSocio);
+  document.getElementById("btnCobrarPublico").onclick = () => confirmarCobro(idx, "Publico", mins, cPub);
+  document.getElementById("modalCobro").style.display = "block";
+}
+
+function confirmarCobro(idx, tipo, mins, total) {
+  enviarComandoBLE(`COBRAR:${idx}:${tipo}:${mins}:${total}`);
+  cerrarModales();
+}
+
+function abrirHistorialMesa(idx) {
+  const nombreMesa = "Mesa " + (idx + 1);
+  document.getElementById("histMesaTitulo").textContent = "Últimos 3 Cobros - " + nombreMesa;
+  document.getElementById("histMesaContenido").innerHTML = '<div style="text-align:center; color:#94a3b8; padding:10px;">Consultando al equipo...</div>';
+  document.getElementById("modalHistMesa").style.display = "block";
+  enviarComandoBLE("GETHIST:" + idx);
+}
+
+function renderizarHistorialMesa(raw) {
+  const partes = raw.trim().split("|");
+  if (partes.length < 5) return;
+  let rowsHtml = "";
+  let hayDatos = false;
+
+  for (let i = 2; i <= 4; i++) {
+    const cols = partes[i].split(",");
+    if (cols.length >= 4) {
+      const mins = parseInt(cols[0], 10) || 0;
+      const total = parseInt(cols[1], 10) || 0;
+      const tipo = cols[2] || "-";
+      const hIni = cols[3] || "--:--:--";
+      if (mins > 0 || total > 0) {
+        hayDatos = true;
+        rowsHtml += `
+          <tr>
+            <td>#${i - 1}</td>
+            <td>${hIni}</td>
+            <td>${mins} min</td>
+            <td>${tipo}</td>
+            <td>${formatCLP(total)}</td>
+          </tr>
+        `;
+      }
+    }
+  }
+
+  const cont = document.getElementById("histMesaContenido");
+  if (!hayDatos) {
+    cont.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:12px;">Sin cobros registrados aún en esta mesa.</div>';
+  } else {
+    cont.innerHTML = `
+      <table class="res-table" style="margin-bottom:0; font-size:13px;">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Inicio</th>
+            <th>Minutos</th>
+            <th>Tarifa</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  }
+}
+
+function abrirResumen() {
+  const fechaHoy = stateData ? stateData.fecha : "";
+  document.getElementById("resumenFechaLbl").textContent = "Fecha del día: " + fechaHoy;
+  const tbody = document.getElementById("resumenTbody");
+  tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Calculando resumen...</td></tr>`;
+  document.getElementById("modalResumen").style.display = "block";
+
+  tipoArchivoBLE = "CSV";
+  accionArchivoBLE = "resumen";
+  enviarComandoBLE("GETCSV");
+}
+
+function renderizarTablaResumen(csvText) {
+  const fechaHoy = stateData ? stateData.fecha : "";
+  const tbody = document.getElementById("resumenTbody");
+  const totales = Array(TOTAL_MESAS).fill(0);
+  const conteos = Array(TOTAL_MESAS).fill(0);
+  const lineas = csvText.split(/\r?\n/);
+
+  for (let i = 1; i < lineas.length; i++) {
+    const linea = lineas[i].trim();
+    if (!linea) continue;
+    const cols = linea.split(",");
+    if (cols.length >= 6) {
+      const f = cols[0].trim();
+      const mesaStr = cols[2].trim().toUpperCase();
+      const monto = parseInt(cols[5].trim(), 10) || 0;
+      if (f === fechaHoy) {
+        const mNum = parseInt(mesaStr.replace(/[^0-9]/g, ""), 10);
+        if (mNum >= 1 && mNum <= TOTAL_MESAS) {
+          totales[mNum - 1] += monto;
+          conteos[mNum - 1] += 1;
+        }
+      }
+    }
+  }
+
+  let rowsHtml = "";
+  let granTotal = 0;
+  let totalCobros = 0;
+  for (let idx = 0; idx < TOTAL_MESAS; idx++) {
+    granTotal += totales[idx];
+    totalCobros += conteos[idx];
+    const nombre = "Mesa " + (idx + 1);
+    rowsHtml += `
+      <tr>
+        <td>${nombre}</td>
+        <td>${conteos[idx]}</td>
+        <td>${formatCLP(totales[idx])}</td>
+      </tr>
+    `;
+  }
+  rowsHtml += `
+    <tr class="res-total-row">
+      <td>TOTAL DÍA</td>
+      <td>${totalCobros}</td>
+      <td>${formatCLP(granTotal)}</td>
+    </tr>
+  `;
+  tbody.innerHTML = rowsHtml;
+}
+
+function abrirConfig() {
+  if (stateData) {
+    document.getElementById("cfgSocio").value = stateData.tSocio;
+    document.getElementById("cfgPublico").value = stateData.tPub;
+    document.getElementById("cfgFecha").value = stateData.fecha;
+    document.getElementById("cfgHora").value = stateData.hora;
+
+    let mntHtml = "";
+    stateData.mesas.forEach((m, idx) => {
+      mntHtml += `
+        <label class="mnt-item">
+          <input type="checkbox" id="chkMnt${idx}" ${m.mnt ? 'checked' : ''}>
+          <span>Mesa ${idx + 1}</span>
+        </label>
+      `;
+    });
+    document.getElementById("cfgMntList").innerHTML = mntHtml;
+  }
+  document.getElementById("modalConfig").style.display = "block";
+}
+
+function usarHoraCelular() {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const min = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  document.getElementById("cfgFecha").value = `${dd}/${mm}/${yyyy}`;
+  document.getElementById("cfgHora").value = `${hh}:${min}:${ss}`;
+}
+
+function guardarConfig() {
+  const s = document.getElementById("cfgSocio").value;
+  const p = document.getElementById("cfgPublico").value;
+  const f = document.getElementById("cfgFecha").value.trim();
+  const h = document.getElementById("cfgHora").value.trim();
+
+  let mntMask = "";
+  for (let i = 0; i < TOTAL_MESAS; i++) {
+    const chk = document.getElementById("chkMnt" + i);
+    mntMask += (chk && chk.checked) ? "1" : "0";
+  }
+
+  let epochStr = "";
+  const fParts = f.split("/");
+  const hParts = h.split(":");
+  if (fParts.length === 3 && hParts.length >= 2) {
+    const day = parseInt(fParts[0], 10);
+    const mon = parseInt(fParts[1], 10) - 1;
+    const yr = parseInt(fParts[2], 10);
+    const hr = parseInt(hParts[0], 10);
+    const mn = parseInt(hParts[1], 10);
+    const sc = hParts.length === 3 ? parseInt(hParts[2], 10) : 0;
+    const utcMs = Date.UTC(yr, mon, day, hr, mn, sc);
+    if (!isNaN(utcMs)) {
+      epochStr = ":" + Math.floor(utcMs / 1000);
+    }
+  }
+
+  enviarComandoBLE(`CFG:${s}:${p}:${mntMask}${epochStr}`);
+  cerrarModales();
+}
+
+function limpiarHistorial() {
+  if (confirm("¿Seguro que deseas borrar todo el historial CSV guardado? Esta acción no se puede deshacer.")) {
+    enviarComandoBLE("CLEARCSV").then((ok) => {
+      if (ok) alert("Historial eliminado correctamente.");
+    });
+  }
+}
+
+function solicitarArchivoBLE(tipo, accion) {
+  tipoArchivoBLE = tipo;
+  accionArchivoBLE = accion;
+  if (accion === "ver") {
+    document.getElementById("visorTitulo").textContent = tipo === "CSV"
+      ? "Historial Completo (.CSV)"
+      : "Log de Eventos del Sistema (5 días)";
+    document.getElementById("visorContenido").textContent = "Cargando registros desde ESP32...";
+    document.getElementById("modalVisor").style.display = "block";
+  }
+  enviarComandoBLE(tipo === "CSV" ? "GETCSV" : "GETLOG");
+}
+
+function copiarTextoVisor() {
+  if (!textoVisorActual) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(textoVisorActual)
+      .then(() => alert("Registros copiados al portapapeles."))
+      .catch(() => fallbackCopiar());
+  } else {
+    fallbackCopiar();
+  }
+}
+
+function fallbackCopiar() {
+  const ta = document.createElement("textarea");
+  ta.value = textoVisorActual;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  alert("Registros copiados al portapapeles.");
+}
+
+function cerrarVisor() {
+  document.getElementById("modalVisor").style.display = "none";
+}
+
+function cerrarModales() {
+  document.getElementById("modalCobro").style.display = "none";
+  document.getElementById("modalHistMesa").style.display = "none";
+  document.getElementById("modalResumen").style.display = "none";
+  document.getElementById("modalConfig").style.display = "none";
+  document.getElementById("modalVisor").style.display = "none";
+}
+
+renderMesas();
+</script>
+</body>
+</html>
