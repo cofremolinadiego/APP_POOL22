@@ -199,8 +199,22 @@
   }
   @media print {
     body * { visibility: hidden !important; }
+    #modalTicket {
+      display: block !important;
+      visibility: visible !important;
+      position: static !important;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+    #modalTicket .modal-box {
+      border: none !important;
+      background: transparent !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
     #printTicketArea, #printTicketArea * { visibility: visible !important; }
     #printTicketArea {
+      display: block !important;
       position: fixed;
       left: 0;
       top: 0;
@@ -814,6 +828,7 @@ let usuariosSistema = JSON.parse(JSON.stringify(USUARIOS_DEFAULT));
 let catalogoProductos = JSON.parse(JSON.stringify(PRODUCTOS_PRECARGADOS_7));
 let consumosMesas = Array.from({ length: 8 }, () => []);
 let tramoInicioMesas = Array.from({ length: 8 }, () => null);
+let inicioEpochMesas = Array.from({ length: 8 }, () => null);
 let historialCierres = [];
 let historialVentasGlobal = [];
 let turnoActivo = null;
@@ -897,12 +912,14 @@ async function inicializarApp() {
   catalogoProductos = await dbLeer("productos", PRODUCTOS_PRECARGADOS_7);
   consumosMesas = await dbLeer("consumos_mesas", Array.from({ length: 8 }, () => []));
   tramoInicioMesas = await dbLeer("tramos_mesas", Array.from({ length: 8 }, () => null));
+  inicioEpochMesas = await dbLeer("inicio_epoch_mesas", Array.from({ length: 8 }, () => null));
   historialCierres = await dbLeer("historial_cierres", []);
   historialVentasGlobal = await dbLeer("historial_ventas_global", []);
   turnoActivo = await dbLeer("turno_activo", null);
 
   if (consumosMesas.length > 8) consumosMesas = consumosMesas.slice(0, 8);
   if (tramoInicioMesas.length > 8) tramoInicioMesas = tramoInicioMesas.slice(0, 8);
+  if (inicioEpochMesas.length > 8) inicioEpochMesas = inicioEpochMesas.slice(0, 8);
 
   if (!Array.isArray(usuariosSistema) || usuariosSistema.length === 0) {
     usuariosSistema = JSON.parse(JSON.stringify(USUARIOS_DEFAULT));
@@ -1045,6 +1062,93 @@ function getTarifasMesa(idx) {
   return getSegmentoActual();
 }
 
+function getSegmentoPorMinutoDelDia(minsDelDia) {
+  const mDia = ((minsDelDia % 1440) + 1440) % 1440;
+  const dParts = (appConfig.diurnoInicio || "10:00").split(":");
+  const nParts = (appConfig.nocturnoInicio || "20:00").split(":");
+  const minsDiurno = (parseInt(dParts[0], 10) || 10) * 60 + (parseInt(dParts[1], 10) || 0);
+  const minsNocturno = (parseInt(nParts[0], 10) || 20) * 60 + (parseInt(nParts[1], 10) || 0);
+
+  const esDiurno = (minsDiurno < minsNocturno)
+    ? (mDia >= minsDiurno && mDia < minsNocturno)
+    : (mDia >= minsDiurno || mDia < minsNocturno);
+
+  if (esDiurno) {
+    return {
+      nombre: "DIURNO",
+      tarifaSocio: Number(appConfig.diurnoSocio) || 100,
+      tarifaPublico: Number(appConfig.diurnoPublico) || 115
+    };
+  } else {
+    return {
+      nombre: "NOCTURNO",
+      tarifaSocio: Number(appConfig.nocturnoSocio) || 120,
+      tarifaPublico: Number(appConfig.nocturnoPublico) || 140
+    };
+  }
+}
+
+function getMinutoInicioMesa(idx) {
+  const m = stateData.mesas[idx];
+  if (m && m.hini && m.hini !== "--:--:--") {
+    const p = m.hini.split(":");
+    if (p.length >= 2) {
+      return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+    }
+  }
+  if (inicioEpochMesas[idx]) {
+    const d = new Date(inicioEpochMesas[idx]);
+    return d.getHours() * 60 + d.getMinutes();
+  }
+  const horaStr = (stateData.hora && stateData.hora !== "--:--:--")
+    ? stateData.hora
+    : new Date().toTimeString().slice(0, 8);
+  const hp = horaStr.split(":");
+  const nowMin = (parseInt(hp[0], 10) || 0) * 60 + (parseInt(hp[1], 10) || 0);
+  const transMin = m ? Math.floor((m.seg || 0) / 60) : 0;
+  return nowMin - transMin;
+}
+
+function calcularCobroSegmentadoMesa(idx, mins) {
+  const tDiurnoSoc = Number(appConfig.diurnoSocio) || 100;
+  const tDiurnoPub = Number(appConfig.diurnoPublico) || 115;
+  const tNocturnoSoc = Number(appConfig.nocturnoSocio) || 120;
+  const tNocturnoPub = Number(appConfig.nocturnoPublico) || 140;
+
+  let minDiurno = 0;
+  let minNocturno = 0;
+
+  if (mins > 0) {
+    const startMin = getMinutoInicioMesa(idx);
+    for (let k = 0; k < mins; k++) {
+      const seg = getSegmentoPorMinutoDelDia(startMin + k);
+      if (seg.nombre === "DIURNO") minDiurno++;
+      else minNocturno++;
+    }
+  }
+
+  const socioDiurno = minDiurno * tDiurnoSoc;
+  const socioNocturno = minNocturno * tNocturnoSoc;
+  const pubDiurno = minDiurno * tDiurnoPub;
+  const pubNocturno = minNocturno * tNocturnoPub;
+
+  return {
+    minDiurno,
+    minNocturno,
+    tDiurnoSoc,
+    tDiurnoPub,
+    tNocturnoSoc,
+    tNocturnoPub,
+    socioDiurno,
+    socioNocturno,
+    pubDiurno,
+    pubNocturno,
+    cSocio: socioDiurno + socioNocturno,
+    cPub: pubDiurno + pubNocturno,
+    esMixto: (minDiurno > 0 && minNocturno > 0)
+  };
+}
+
 // ============================================================================
 // CONEXIÓN BLUETOOTH LOW ENERGY (OPTIMIZADA PARA ENLACE INMEDIATO)
 // ============================================================================
@@ -1054,24 +1158,28 @@ async function conectarBluetooth() {
     alert("Este navegador no soporta Web Bluetooth. Abre la app en Google Chrome en Android.");
     return;
   }
-  // Si ya hay un dispositivo seleccionado previamente y está desconectado, intentar reconectar directo sin abrir selector lento
-  if (bleDevice && !bleDevice.gatt.connected) {
-    conectandoBLE = true;
-    actualizarEstadoBLE(false, "...");
-    const ok = await enlazarGATT();
-    conectandoBLE = false;
-    if (ok) return;
-  }
   try {
     conectandoBLE = true;
     actualizarEstadoBLE(false, "...");
-    bleDevice = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SERVICE_UUID] }],
-      optionalServices: [SERVICE_UUID]
-    });
-    bleDevice.removeEventListener("gattserverdisconnected", onDesconectadoBLE);
-    bleDevice.addEventListener("gattserverdisconnected", onDesconectadoBLE);
-    await enlazarGATT();
+    if (!bleDevice) {
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SERVICE_UUID] }],
+        optionalServices: [SERVICE_UUID]
+      });
+      bleDevice.removeEventListener("gattserverdisconnected", onDesconectadoBLE);
+      bleDevice.addEventListener("gattserverdisconnected", onDesconectadoBLE);
+    }
+    const ok = await enlazarGATT();
+    if (!ok) {
+      // Si el dispositivo en caché falló, solicitar selección limpia una sola vez
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SERVICE_UUID] }],
+        optionalServices: [SERVICE_UUID]
+      });
+      bleDevice.removeEventListener("gattserverdisconnected", onDesconectadoBLE);
+      bleDevice.addEventListener("gattserverdisconnected", onDesconectadoBLE);
+      await enlazarGATT();
+    }
   } catch (err) {
     actualizarEstadoBLE(false, "BT");
   } finally {
@@ -1082,7 +1190,7 @@ async function conectarBluetooth() {
 async function enlazarGATT() {
   if (!bleDevice) return false;
   try {
-    const server = await bleDevice.gatt.connect();
+    const server = bleDevice.gatt.connected ? bleDevice.gatt : await bleDevice.gatt.connect();
     const service = await server.getPrimaryService(SERVICE_UUID);
     charCmd = await service.getCharacteristic(CHAR_CMD_UUID);
     charState = await service.getCharacteristic(CHAR_STATE_UUID);
@@ -1091,16 +1199,17 @@ async function enlazarGATT() {
     charState.removeEventListener("characteristicvaluechanged", onDatosRecibidosBLE);
     charState.addEventListener("characteristicvaluechanged", onDatosRecibidosBLE);
 
-    // Marcar conectado al instante sin bloquear por envío masivo de comandos
     actualizarEstadoBLE(true, "BT");
 
-    // Sincronizar hora y catálogo en segundo plano
+    // Sincronización limpia y espaciada (solo comandos soportados por firmware v21.9)
     setTimeout(async () => {
+      if (!bleConectado) return;
       const epoch = Math.floor(Date.now() / 1000) - (new Date().getTimezoneOffset() * 60);
       await enviarComandoBLE("SYNC:" + epoch);
-      await enviarComandoBLE("GETSTATE");
-      await enviarProductosAESP32();
-    }, 150);
+      setTimeout(() => {
+        if (bleConectado) enviarComandoBLE("GETSTATE");
+      }, 250);
+    }, 300);
 
     return true;
   } catch (err) {
@@ -1156,13 +1265,8 @@ async function enviarComandoBLE(cmd) {
 }
 
 async function enviarProductosAESP32() {
-  if (!bleConectado) return;
-  for (let i = 0; i < catalogoProductos.length; i++) {
-    const p = catalogoProductos[i];
-    const cleanName = p.nombre.replace(/[:|,]/g, " ");
-    await enviarComandoBLE(`SETPROD:${i}:${cleanName}:${p.precio}:${p.stock}`);
-  }
-  await enviarComandoBLE(`PRODCOUNT:${catalogoProductos.length}`);
+  // Firmware v21.9 gestiona catálogo localmente; no se envían comandos no soportados
+  return;
 }
 
 function parsearSegmentoMesa(segStr) {
@@ -1283,8 +1387,10 @@ function renderMesas() {
     const nombreMesa = "Mesa " + (i + 1);
     const mins = calcMinutosCobrables(m.seg);
     const tarifaMesa = getTarifasMesa(i);
-    const cSocio = mins * tarifaMesa.tarifaSocio;
-    const cPub = mins * tarifaMesa.tarifaPublico;
+    const segCalc = calcularCobroSegmentadoMesa(i, mins);
+    const cSocio = segCalc.cSocio;
+    const cPub = segCalc.cPub;
+    const labelTramo = segCalc.esMixto ? "DIURNO + NOCTURNO" : tarifaMesa.nombre;
     const esPendiente = Boolean(m.pnd) || (!m.act && !m.mnt && m.seg >= 60);
 
     const itemsMesa = consumosMesas[i] || [];
@@ -1342,7 +1448,7 @@ function renderMesas() {
           <div class="mesa-title">${nombreMesa}</div>
           ${pillHtml}
         </div>
-        <div class="sub-info">${m.mnt ? 'Mesa deshabilitada por mantención' : 'Inicio: ' + m.hini + ' | Tramo: ' + tarifaMesa.nombre + ' | ' + mins + ' min'}</div>
+        <div class="sub-info">${m.mnt ? 'Mesa deshabilitada por mantención' : 'Inicio: ' + m.hini + ' | Tramo: ' + labelTramo + ' | ' + mins + ' min'}</div>
         <div class="timer-box">${formatTime(m.seg)}</div>
         <div class="tarifas">
           <div class="tarifa-box">
@@ -1377,7 +1483,9 @@ async function accionMesa(idx, cmd) {
     try {
       const seg = getSegmentoActual();
       tramoInicioMesas[idx] = seg;
+      inicioEpochMesas[idx] = Date.now();
       dbGuardar("tramos_mesas", tramoInicioMesas);
+      dbGuardar("inicio_epoch_mesas", inicioEpochMesas);
 
       const ok = await enviarComandoBLE("ON:" + idx);
       if (!ok) {
@@ -1558,12 +1666,8 @@ function quitarProductoDeMesa(itemIdx) {
 }
 
 function sincronizarProductosBLE() {
-  if (!bleConectado) return;
-  let payload = "PRODSYNC|";
-  catalogoProductos.forEach((p, idx) => {
-    payload += `${idx}:${p.nombre.replace(/[|:]/g, " ")},${p.precio},${p.stock}|`;
-  });
-  enviarComandoBLE(payload.slice(0, 240));
+  // Firmware v21.9 no utiliza PRODSYNC; se evita tráfico BLE innecesario
+  return;
 }
 
 // ============================================================================
@@ -1702,8 +1806,7 @@ TOTAL PAGADO: ${formatCLP(total)}
 
   carritoVentaDirecta = [];
   cerrarModales();
-  document.getElementById("printTicketArea").textContent = ticketVD;
-  window.print();
+  mostrarTicketImpresion("Ticket Venta Directa", ticketVD, false);
 }
 
 // ============================================================================
@@ -1898,8 +2001,27 @@ async function confirmarCobro(idx, tipo, mins, montoMesa, montoProductos, totalG
     });
   }
 
+  const segCalc = calcularCobroSegmentadoMesa(idx, mins);
   const valorHoraSoc = segMesa.tarifaSocio * 60;
   const valorHoraPub = segMesa.tarifaPublico * 60;
+  const esSocio = (tipo === "Socio");
+
+  let detalleSegmentosTicket = "";
+  if (segCalc.minDiurno > 0) {
+    const valMinD = esSocio ? segCalc.tDiurnoSoc : segCalc.tDiurnoPub;
+    const subD = esSocio ? segCalc.socioDiurno : segCalc.pubDiurno;
+    detalleSegmentosTicket += `* Tramo Diurno (${formatCLP(valMinD * 60)}/Hr):
+  ${segCalc.minDiurno} min x ${formatCLP(valMinD)}/min = ${formatCLP(subD)}
+`;
+  }
+  if (segCalc.minNocturno > 0) {
+    const valMinN = esSocio ? segCalc.tNocturnoSoc : segCalc.tNocturnoPub;
+    const subN = esSocio ? segCalc.socioNocturno : segCalc.pubNocturno;
+    detalleSegmentosTicket += `* Tramo Nocturno (${formatCLP(valMinN * 60)}/Hr):
+  ${segCalc.minNocturno} min x ${formatCLP(valMinN)}/min = ${formatCLP(subN)}
+`;
+  }
+  const nombreSegmentoTicket = segCalc.esMixto ? "DIURNO/NOCTURNO" : segMesa.nombre;
 
   const ticketCobro =
 `================================
@@ -1909,15 +2031,15 @@ async function confirmarCobro(idx, tipo, mins, montoMesa, montoProductos, totalG
 Mesa:       ${nombreMesa}
 Fecha:      ${stateData.fecha}
 Hora Cobro: ${stateData.hora}
-Segmento:   ${segMesa.nombre} (${tipo})
+Segmento:   ${nombreSegmentoTicket} (${tipo})
 Tarifas Soc: ${formatCLP(valorHoraSoc)} / Hora
 Tarifas Pub: ${formatCLP(valorHoraPub)} / Hora
 Operador:   ${turnoActivo ? turnoActivo.usuario : "Sistema"}
 Medio Pago: ${medioPago}
 --------------------------------
 DETALLE TIEMPO MESA:
-Tiempo:     ${formatHorasYMinutos(mins)}
-Valor Mesa: ${formatCLP(montoMesa)}
+Tiempo Tot: ${formatHorasYMinutos(mins)}
+${detalleSegmentosTicket}Valor Mesa: ${formatCLP(montoMesa)}
 --------------------------------
 PRODUCTOS CARGADOS A MESA:
 ${bloqueProductos}Subtotal Prod.: ${formatCLP(montoProductos)}
@@ -1927,8 +2049,10 @@ TOTAL A PAGAR:  ${formatCLP(totalGeneral)}
 
   consumosMesas[idx] = [];
   tramoInicioMesas[idx] = null;
+  inicioEpochMesas[idx] = null;
   dbGuardar("consumos_mesas", consumosMesas);
   dbGuardar("tramos_mesas", tramoInicioMesas);
+  dbGuardar("inicio_epoch_mesas", inicioEpochMesas);
 
   cerrarModales();
   renderMesas();
