@@ -1670,22 +1670,6 @@ function confirmarVentaDirecta() {
     });
     dbGuardar("turno_activo", turnoActivo);
   }
-  if (totalGeneral > 0 || mins > 0) {
-    historialVentasGlobal.push({
-      fechaISO: fechaDDMMYYYYaISO(stateData.fecha),
-      fecha: stateData.fecha,
-      hora: stateData.hora,
-      tipo: "Mesa",
-      mesaIdx: idx,
-      tarifa: tipo,
-      minutos: mins,
-      montoMesa: montoMesa,
-      montoProductos: montoProductos,
-      total: totalGeneral,
-      items: itemsMesa
-    });
-    dbGuardar("historial_ventas_global", historialVentasGlobal);
-  }
   historialVentasGlobal.push({
     fechaISO: fechaDDMMYYYYaISO(stateData.fecha),
     fecha: stateData.fecha,
@@ -1888,6 +1872,22 @@ async function confirmarCobro(idx, tipo, mins, montoMesa, montoProductos, totalG
       items: itemsMesa
     });
     dbGuardar("turno_activo", turnoActivo);
+  }
+  if (totalGeneral > 0 || mins > 0) {
+    historialVentasGlobal.push({
+      fechaISO: fechaDDMMYYYYaISO(stateData.fecha),
+      fecha: stateData.fecha,
+      hora: stateData.hora,
+      tipo: "Mesa",
+      mesaIdx: idx,
+      tarifa: tipo,
+      minutos: mins,
+      montoMesa: montoMesa,
+      montoProductos: montoProductos,
+      total: totalGeneral,
+      items: itemsMesa
+    });
+    dbGuardar("historial_ventas_global", historialVentasGlobal);
   }
 
   let bloqueProductos = "Sin productos cargados.\n";
@@ -2679,37 +2679,21 @@ function dibujarGraficoParticipacion(pub, soc, meson) {
 
 function descargarReporteCSV() {
   const data = obtenerDatosEstadisticas();
-  let csv = "﻿";
-  csv += "INFORME ESTADISTICO SALON POOL 22 - POOL CONTROL
-";
-  csv += `Periodo;${data.fIni};al;${data.fFin}
-
-`;
-  csv += "RESUMEN GENERAL
-";
-  csv += `Recaudacion Total;${data.totalMesas + data.totalMeson}
-`;
-  csv += `Ingresos Mesas;${data.totalMesas}
-`;
-  csv += `Ventas Meson;${data.totalMeson}
-`;
-  csv += `Horas Mesas Vendidas;${(data.totalMins / 60).toFixed(2)}
-
-`;
-  csv += "RENDIMIENTO POR MESA
-Mesa;Minutos;Horas;Total CLP
-";
+  let csv = "\uFEFF";
+  csv += "INFORME ESTADISTICO SALON POOL 22 - POOL CONTROL\n";
+  csv += `Periodo;${data.fIni};al;${data.fFin}\n\n`;
+  csv += "RESUMEN GENERAL\n";
+  csv += `Recaudacion Total;${data.totalMesas + data.totalMeson}\n`;
+  csv += `Ingresos Mesas;${data.totalMesas}\n`;
+  csv += `Ventas Meson;${data.totalMeson}\n`;
+  csv += `Horas Mesas Vendidas;${(data.totalMins / 60).toFixed(2)}\n\n`;
+  csv += "RENDIMIENTO POR MESA\nMesa;Minutos;Horas;Total CLP\n";
   data.porMesa.forEach((m) => {
-    csv += `${m.nombre};${m.mins};${(m.mins / 60).toFixed(2)};${m.monto}
-`;
+    csv += `${m.nombre};${m.mins};${(m.mins / 60).toFixed(2)};${m.monto}\n`;
   });
-  csv += "
-TOP PRODUCTOS VENDIDOS (INDIVIDUAL)
-Producto;Unidades;Total CLP
-";
+  csv += "\nTOP PRODUCTOS VENDIDOS (INDIVIDUAL)\nProducto;Unidades;Total CLP\n";
   data.listaProductos.forEach((p) => {
-    csv += `${p.nombre};${p.cant};${p.monto}
-`;
+    csv += `${p.nombre};${p.cant};${p.monto}\n`;
   });
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
