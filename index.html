@@ -1,928 +1,1402 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pool 22 v22.1</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>POOL 22 - Pool Control</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; background: #12151c; color: #f1f5f9; }
-    header { background: #1e293b; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-    .brand-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand { font-weight: bold; font-size: 1.1rem; color: #38bdf8; }
-    .reloj-bt { display: inline-flex; align-items: center; gap: 8px; background: #0f172a; padding: 4px 10px; border-radius: 20px; border: 1px solid #334155; font-size: 0.85rem; }
-    .btn-bt-icon { background: transparent; border: none; padding: 2px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
-    .btn-bt-icon:hover { background: rgba(255,255,255,0.08); }
-    .bt-disconnected svg { stroke: #ef4444; filter: drop-shadow(0 0 4px rgba(239,68,68,0.6)); }
-    .bt-connected svg { stroke: #22c55e; filter: drop-shadow(0 0 4px rgba(34,197,94,0.7)); }
-    .nav { display: flex; flex-wrap: wrap; gap: 6px; }
-    button { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 7px 11px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
-    button:hover { background: #1d4ed8; }
-    button:disabled { background: #475569; cursor: not-allowed; opacity: 0.7; }
-    button.danger { background: #dc2626; }
-    button.success { background: #16a34a; }
-    button.warn { background: #d97706; }
-    .container { padding: 14px; max-width: 1280px; margin: auto; }
-    .grid-mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
-    .card.activa { border-color: #22c55e; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; background: #334155; }
-    .badge.on { background: #15803d; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid #334155; padding: 6px; text-align: left; }
-    input, select { padding: 6px 8px; border-radius: 5px; border: 1px solid #475569; background: #0f172a; color: #fff; }
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 50; }
-    .modal { background: #1e293b; padding: 16px; border-radius: 8px; width: 92%; max-width: 540px; max-height: 88vh; overflow-y: auto; }
-    .hidden { display: none !important; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+    :root {
+      --bg-dark: #0b111e;
+      --card-bg: #151e30;
+      --card-inner: #0e1525;
+      --border-gold: #f59e0b;
+      --border-subtle: #243049;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-green: #10b981;
+      --accent-orange: #f59e0b;
+      --accent-blue: #0284c7;
+      --accent-purple: #8b5cf6;
+      --accent-red: #991b1b;
+      --accent-red-bright: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ================= HEADER PRINCIPAL (PANTALLA CONEXIÓN ORIGINAL) ================= */
+    .main-header {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 30% 30%, #1e3a5f, #090d16);
+      border: 1.5px solid #38bdf8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+      position: relative;
+    }
+
+    .logo-badge .top-txt {
+      font-size: 6px;
+      letter-spacing: 0.5px;
+      color: #bae6fd;
+      font-weight: 700;
+    }
+
+    .logo-badge .ball-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #0b111e;
+      font-weight: 900;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #0284c7;
+      margin: 1px 0;
+    }
+
+    .logo-badge .bot-txt {
+      font-size: 5.5px;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--border-gold);
+      letter-spacing: 1px;
+    }
+
+    .datetime-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .dt-pill {
+      background: var(--card-inner);
+      border: 1px solid #2d3b55;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #38bdf8;
+      letter-spacing: 0.4px;
+    }
+
+    .dt-pill span {
+      color: #e2e8f0;
+    }
+
+    .bt-status-bar {
+      width: 100%;
+      background: var(--accent-red);
+      color: #ffffff;
+      text-align: center;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      transition: background 0.3s ease;
+    }
+
+    .bt-status-bar.connected {
+      background: #065f46;
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+    }
+
+    .btn-connect-bt {
+      width: 100%;
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-connect-bt:active {
+      transform: scale(0.99);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-resumen {
+      background: #8b5cf6;
+      color: #ffffff;
+    }
+
+    .btn-config {
+      background: #f59e0b;
+      color: #0b111e;
+    }
+
+    .btn-operacion {
+      background: #10b981;
+      color: #0b111e;
+    }
+
+    .user-session-strip {
+      width: 100%;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-inner);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .user-session-strip.active {
+      display: flex;
+    }
+
+    .btn-logout-mini {
+      background: #dc2626;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= TARJETAS DE MESAS (DISEÑO ORIGINAL INTACTO) ================= */
+    .mesa-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.25s ease;
+    }
+
+    .mesa-card.en-uso {
+      border: 1.5px solid var(--border-gold);
+    }
+
+    .mesa-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mesa-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .badge-estado {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .badge-disponible {
+      background: #273248;
+      color: #cbd5e1;
+    }
+
+    .badge-uso {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+
+    .mesa-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .timer-box {
+      background: var(--card-inner);
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tarifas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .tarifa-box {
+      background: var(--card-inner);
+      border: 1px solid #243049;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .tarifa-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .tarifa-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .consumo-mini {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(14, 21, 37, 0.75);
+      border: 1px dashed #2d3b55;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .btn-add-prod-mini {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mesa-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-mesa {
+      border: none;
+      border-radius: 10px;
+      padding: 14px 10px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-encender {
+      background: #10b981;
+      color: #06281e;
+    }
+
+    .btn-apagar-disabled {
+      background: #334155;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .btn-cobrar {
+      background: #0b1322;
+      color: #ffffff;
+      border: 1px solid #243049;
+    }
+
+    .btn-cobrar.activo {
+      background: #f59e0b;
+      color: #0b111e;
+      border: none;
+    }
+
+    .btn-ultimos {
+      width: 100%;
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ================= MODALES Y PANTALLA LOGIN OFICIAL POOL CONTROL ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 18, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    /* Pantalla Oficial POOL CONTROL - POOL 22 */
+    .login-official-wrapper {
+      width: 100%;
+      max-width: 440px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pc-main-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      line-height: 1.05;
+    }
+
+    .pc-green { color: #22c55e; }
+    .pc-orange { color: #f59e0b; }
+
+    .pc-subtitle {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 2px;
+    }
+
+    .pc-brand-dev {
+      font-size: 11px;
+      font-weight: 800;
+      color: #22c55e;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .login-card-box {
+      width: 100%;
+      background: #172234;
+      border: 1.5px solid #f59e0b;
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .emblem-pool22 {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin-bottom: 4px;
+    }
+
+    .emblem-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+
+    .emblem-ball {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      background: radial-gradient(circle at 35% 35%, #334155, #0f172a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .emblem-cue {
+      width: 85%;
+      height: 3px;
+      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #cbd5e1 100%);
+      border-radius: 2px;
+      margin: 2px 0;
+    }
+
+    .emblem-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 34px;
+      font-weight: 900;
+      color: #f1f5f9;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      line-height: 1;
+    }
+
+    .emblem-sub {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .emblem-est {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+    }
+
+    .form-group-login {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group-login label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .form-group-login input {
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-group-login input:focus {
+      border-color: #f59e0b;
+    }
+
+    .btn-ingresar-oficial {
+      width: 100%;
+      background: #f59e0b;
+      color: #0b111e;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-volver-conexion {
+      background: transparent;
+      border: 1px solid #475569;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Modal genérico (Últimos 3 cobros, Resumen, Configuraciones, Stock) */
+    .dialog-box {
+      width: 100%;
+      max-width: 460px;
+      background: #182235;
+      border: 1.5px solid #f59e0b;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .dialog-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #f59e0b;
+    }
+
+    .cobros-table-box {
+      background: #0f172a;
+      border: 1px solid #243049;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.clean-table th {
+      text-align: left;
+      color: #94a3b8;
+      padding: 6px 4px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    table.clean-table td {
+      padding: 8px 4px;
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    .btn-cerrar-modal {
+      width: 100%;
+      background: #64748b;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .config-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .config-row label {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .config-row input, .config-row select {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      color: #ffffff;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
-<header>
-  <div class="brand-group">
-    <div class="brand">POOL 22</div>
-    <div class="reloj-bt">
-      <span id="lblFechaHora">--/--/---- --:--:--</span>
-      <button id="btnConectarBT" class="btn-bt-icon bt-disconnected" title="Conectar / Estado Bluetooth">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
-        </svg>
-      </button>
-    </div>
-    <span id="lblTramo" class="badge">Tramo: --</span>
-  </div>
-  <div class="nav">
-    <button id="tabMesas">Mesas</button>
-    <button id="tabVentaDirecta">Venta Directa</button>
-    <button id="tabStock">Stock</button>
-    <button id="tabResumen">Resumen</button>
-    <button id="tabCierre" class="warn">Cierre Turno</button>
-    <button id="tabConfig">Configuraciones</button>
-    <button id="btnCambiarUsuario" class="danger">Salir / Turno</button>
-  </div>
-</header>
 
 <div class="container">
-  <div id="barraUsuario" class="row">
-    <span>Usuario: <strong id="lblUsuarioActivo">Sin sesión</strong></span>
-    <span>| Memoria: <strong id="lblSD">NVS Prueba</strong></span>
-  </div>
-
-  <!-- VISTA MESAS -->
-  <section id="vistaMesas">
-    <div id="gridMesas" class="grid-mesas"></div>
-  </section>
-
-  <!-- VISTA VENTA DIRECTA -->
-  <section id="vistaVentaDirecta" class="hidden">
-    <div class="card">
-      <h3>Venta Directa en Mesón</h3>
-      <div class="row">
-        <select id="selProdVenta"></select>
-        <input id="cantVenta" type="number" min="1" value="1" style="width:75px" />
-        <button id="btnAgregarCarrito">Agregar</button>
+  <!-- ================= CABECERA ORIGINAL DE CONEXIÓN ================= -->
+  <header class="main-header">
+    <div class="brand-row">
+      <div class="logo-badge">
+        <span class="top-txt">SALÓN</span>
+        <div class="ball-num">22</div>
+        <span class="bot-txt">POOL 22</span>
       </div>
-      <table>
-        <thead><tr><th>Producto</th><th>Cant.</th><th>Unit.</th><th>Subtotal</th><th></th></tr></thead>
-        <tbody id="tbodyCarrito"></tbody>
-      </table>
-      <div class="row" style="margin-top:12px">
-        <strong>Total Venta: $<span id="totalCarrito">0</span></strong>
-        <select id="medioPagoVenta">
-          <option value="Efectivo">Efectivo</option>
-          <option value="Tarjeta">Tarjeta</option>
-          <option value="Transferencia">Transferencia</option>
-        </select>
-        <button id="btnConfirmarVenta" class="success">Cobrar e Imprimir Ticket</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- VISTA STOCK (MÁX 40 PRODUCTOS) -->
-  <section id="vistaStock" class="hidden">
-    <div class="card">
-      <h3>Gestión de Stock y Catálogo (<span id="lblContadorProds">0</span>/40 productos)</h3>
-      <div class="row">
-        <input id="nuevoProdNombre" placeholder="Nombre producto" />
-        <input id="nuevoProdPrecio" type="number" min="0" placeholder="Valor $" style="width:110px" />
-        <input id="nuevoProdStock" type="number" min="0" placeholder="Stock inicial" style="width:110px" />
-        <button id="btnCrearProducto" class="success">Crear Producto</button>
-      </div>
-      <small id="msgLimite40" style="color:#fbbf24"></small>
-      <table>
-        <thead><tr><th>ID</th><th>Producto</th><th>Valor</th><th>Stock</th><th>Sumar Pedido</th><th>Acción</th></tr></thead>
-        <tbody id="tbodyStock"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- VISTA RESUMEN -->
-  <section id="vistaResumen" class="hidden">
-    <div class="card">
-      <h3>Resumen del Turno Actual</h3>
-      <p>Mesas cobradas: <strong id="resMesas">0</strong> | Ventas directas: <strong id="resVentas">0</strong></p>
-      <p>Efectivo: $<strong id="resEfectivo">0</strong> | Tarjeta: $<strong id="resTarjeta">0</strong> | Transferencia: $<strong id="resTransferencia">0</strong></p>
-    </div>
-  </section>
-
-  <!-- VISTA CIERRE DE TURNO -->
-  <section id="vistaCierre" class="hidden">
-    <div class="card">
-      <h3>Cierre de Turno y Cuadratura de Caja / Stock</h3>
-      <p>Esperado Efectivo: $<strong id="espEfectivo">0</strong> | Tarjeta: $<strong id="espTarjeta">0</strong> | Transferencia: $<strong id="espTransferencia">0</strong></p>
-      <div class="row">
-        <label>Efectivo contado real ($): <input id="realEfectivo" type="number" value="0" /></label>
-      </div>
-      <div class="row">
-        <label><input id="chkSinCuadrarStock" type="checkbox" /> Cerrar turno sin cuadrar stock (queda registrado en el cierre)</label>
-      </div>
-      <div id="bloqueConteoStock">
-        <table>
-          <thead><tr><th>Producto</th><th>Stock Sistema</th><th>Conteo Físico</th><th>Diferencia</th></tr></thead>
-          <tbody id="tbodyCierreStock"></tbody>
-        </table>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button id="btnEjecutarCierre" class="danger">Confirmar Cierre e Imprimir Ticket</button>
-      </div>
-      <pre id="ultimoActaCierre" style="background:#0f172a;padding:10px;border-radius:6px;white-space:pre-wrap"></pre>
-    </div>
-  </section>
-
-  <!-- VISTA CONFIGURACIONES (SOLO ADMIN) -->
-  <section id="vistaConfig" class="hidden">
-    <div class="card">
-      <h3>Tarifas por Tramo Horario y Reglas</h3>
-      <div class="row">
-        <label>Hora Diurno Socio: <input id="cfgHoraDiaSocio" type="number" /></label>
-        <label>Hora Diurno Público: <input id="cfgHoraDiaPublico" type="number" /></label>
-      </div>
-      <div class="row">
-        <label>Hora Nocturno Socio: <input id="cfgHoraNocheSocio" type="number" /></label>
-        <label>Hora Nocturno Público: <input id="cfgHoraNochePublico" type="number" /></label>
-      </div>
-      <div class="row">
-        <label>Corte nocturno (min desde 00:00, ej. 30 = 00:30): <input id="cfgCorteMin" type="number" style="width:90px" /></label>
-        <label>Cobro mínimo (minutos): <input id="cfgMinCobrable" type="number" style="width:90px" /></label>
-        <button id="btnGuardarCfg" class="success">Guardar Configuración</button>
-      </div>
+      <div class="brand-title">POOL 22</div>
     </div>
 
-    <div class="card" style="margin-top:12px">
-      <h3>Perfiles y Usuarios</h3>
-      <div class="row">
-        <input id="usrLogin" placeholder="Usuario (ej. Op2)" />
-        <input id="usrNombre" placeholder="Nombre" />
-        <input id="usrPin" placeholder="PIN" style="width:90px" />
-        <select id="usrRol">
-          <option value="operador">Operador</option>
-          <option value="admin">Administrador</option>
-        </select>
-        <button id="btnGuardarUsuario" class="success">Guardar / Crear Perfil</button>
-      </div>
-      <table>
-        <thead><tr><th>Usuario</th><th>Nombre</th><th>PIN</th><th>Rol</th><th>Estado</th></tr></thead>
-        <tbody id="tbodyUsuarios"></tbody>
-      </table>
+    <div class="datetime-row">
+      <div class="dt-pill">FECHA: <span id="lbl-fecha">--/--/----</span></div>
+      <div class="dt-pill">HORA: <span id="lbl-hora">--:--:--</span></div>
     </div>
-  </section>
+
+    <div id="bt-status-bar" class="bt-status-bar">
+      DESCONECTADO - CONECTAR BLUETOOTH
+    </div>
+
+    <button id="btn-conectar-bt" class="btn-connect-bt" onclick="conectarBluetoothSistema()">
+      CONECTAR BLUETOOTH
+    </button>
+
+    <div class="header-actions">
+      <button class="btn-pill btn-resumen" onclick="abrirConLogin('resumen')">Resumen</button>
+      <button class="btn-pill btn-config" onclick="abrirConLogin('config')">Configuraciones</button>
+      <button class="btn-pill btn-operacion" onclick="abrirConLogin('stock')">Stock / Venta</button>
+    </div>
+
+    <div id="user-session-strip" class="user-session-strip">
+      <span>Operador activo: <strong id="lbl-usuario-activo" style="color:#38bdf8;">-</strong></span>
+      <button class="btn-logout-mini" onclick="cerrarSesionOperador()">Cerrar Turno / Salir</button>
+    </div>
+  </header>
+
+  <!-- ================= LISTADO DE 8 MESAS ================= -->
+  <main id="mesas-container" style="display:flex; flex-direction:column; gap:14px;"></main>
 </div>
 
-<!-- MODAL LOGIN -->
-<div id="modalLogin" class="modal-bg" style="display:flex">
-  <div class="modal">
-    <h3>Inicio de Turno - Pool 22</h3>
-    <div class="row">
-      <label>Perfil: <select id="loginUsuario"></select></label>
-      <label>PIN: <input id="loginPin" type="password" /></label>
+<!-- ================= MODAL LOGIN OFICIAL POOL CONTROL (POOL 22) ================= -->
+<div id="modal-login" class="modal-overlay">
+  <div class="login-official-wrapper">
+    <div class="pc-main-title">
+      <span class="pc-green">POOL</span> <span class="pc-orange">CONTROL</span>
     </div>
-    <button id="btnIngresar" class="success">Iniciar Turno</button>
-  </div>
-</div>
+    <div class="pc-subtitle">SISTEMA DE GESTIÓN</div>
+    <div class="pc-brand-dev">DESARROLLOS A TU NEGOCIO</div>
 
-<!-- MODAL COBRO MESA -->
-<div id="modalCobro" class="modal-bg">
-  <div class="modal">
-    <h3 id="cobroTitulo">Cobrar Mesa</h3>
-    <div id="cobroDetalle"></div>
-    <div class="row">
-      <label>Tarifa:
-        <select id="cobroTipoTarifa">
-          <option value="publico">Público</option>
-          <option value="socio">Socio</option>
-        </select>
-      </label>
-      <label>Medio de pago:
-        <select id="cobroMedioPago">
-          <option value="Efectivo">Efectivo</option>
-          <option value="Tarjeta">Tarjeta</option>
-          <option value="Transferencia">Transferencia</option>
-        </select>
-      </label>
-    </div>
-    <h4 id="cobroTotalFinal">Total: $0</h4>
-    <div class="row">
-      <button id="btnConfirmarCobro" class="success">Cobrar e Imprimir Ticket</button>
-      <button id="btnCerrarModalCobro" class="danger">Cancelar</button>
+    <div class="login-card-box">
+      <div class="emblem-pool22">
+        <div class="emblem-ornament">
+          <span>─── ❧</span>
+          <div class="emblem-ball">22</div>
+          <span>☙ ───</span>
+        </div>
+        <div class="emblem-cue"></div>
+        <div class="emblem-title">POOL 22</div>
+        <div class="emblem-sub">── CLUB DE BILLAR ──</div>
+        <div class="emblem-est">EST. 2022</div>
+      </div>
+
+      <div class="form-group-login">
+        <label for="inp-login-user">Usuario</label>
+        <input type="text" id="inp-login-user" placeholder="Ej. op1, cocina, admin, admin_sis" autocomplete="off">
+      </div>
+
+      <div class="form-group-login">
+        <label for="inp-login-pass">Contraseña</label>
+        <input type="password" id="inp-login-pass" placeholder="••••">
+      </div>
+
+      <div id="login-error-msg" style="color:#f87171; font-size:12px; font-weight:700; display:none;">
+        Usuario o contraseña incorrectos
+      </div>
+
+      <button class="btn-ingresar-oficial" onclick="procesarLoginOficial()">
+        INGRESAR AL SISTEMA
+      </button>
+      <button class="btn-volver-conexion" onclick="cerrarModal('modal-login')">
+        Volver a Pantalla de Conexión
+      </button>
     </div>
   </div>
 </div>
 
-<!-- MODAL AGREGAR PRODUCTO A MESA -->
-<div id="modalAddProdMesa" class="modal-bg">
-  <div class="modal">
-    <h3 id="addMesaTitulo">Agregar Producto a Mesa</h3>
-    <div class="row">
-      <select id="selProdMesa"></select>
-      <input id="cantProdMesa" type="number" min="1" value="1" style="width:75px" />
-      <button id="btnConfirmarAddMesa" class="success">Agregar</button>
-      <button id="btnCerrarModalAddMesa" class="danger">Cerrar</button>
+<!-- ================= MODAL ÚLTIMOS 3 COBROS ================= -->
+<div id="modal-cobros" class="modal-overlay">
+  <div class="dialog-box">
+    <div id="modal-cobros-title" class="dialog-title">Últimos 3 Cobros - Mesa 1</div>
+    <div class="cobros-table-box">
+      <table class="clean-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Inicio</th>
+            <th>Minutos</th>
+            <th>Tarifa</th>
+            <th style="text-align:right;">Total</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-ultimos-cobros"></tbody>
+      </table>
     </div>
+    <button class="btn-cerrar-modal" onclick="cerrarModal('modal-cobros')">Cerrar</button>
+  </div>
+</div>
+
+<!-- ================= MODAL COBRAR MESA ================= -->
+<div id="modal-cobrar-mesa" class="modal-overlay">
+  <div class="dialog-box">
+    <div id="cobrar-titulo" class="dialog-title">Cobrar Mesa</div>
+    <div id="cobrar-detalle" style="font-size:13px; color:#cbd5e1; line-height:1.6;"></div>
+    <div class="mesa-actions-grid">
+      <button class="btn-mesa btn-encender" onclick="confirmarCobroMesa('Socio')">Cobrar Socio</button>
+      <button class="btn-mesa btn-cobrar activo" onclick="confirmarCobroMesa('Publico')">Cobrar Público</button>
+    </div>
+    <button class="btn-cerrar-modal" onclick="cerrarModal('modal-cobrar-mesa')">Cancelar</button>
+  </div>
+</div>
+
+<!-- ================= MODAL RESUMEN ================= -->
+<div id="modal-resumen" class="modal-overlay">
+  <div class="dialog-box">
+    <div class="dialog-title">Resumen de Turno - POOL 22</div>
+    <div id="resumen-contenido" style="font-size:13px; color:#e2e8f0; line-height:1.7;"></div>
+    <button class="btn-cerrar-modal" onclick="cerrarModal('modal-resumen')">Cerrar</button>
+  </div>
+</div>
+
+<!-- ================= MODAL CONFIGURACIONES ================= -->
+<div id="modal-config" class="modal-overlay">
+  <div class="dialog-box">
+    <div class="dialog-title">Configuraciones de Tarifas</div>
+    <div class="config-row">
+      <label>Valor Hora Socio ($ CLP)</label>
+      <input type="number" id="cfg-tarifa-socio" value="6000">
+    </div>
+    <div class="config-row">
+      <label>Valor Hora Público ($ CLP)</label>
+      <input type="number" id="cfg-tarifa-publico" value="6900">
+    </div>
+    <div class="config-row">
+      <label>Mínimo Cobro (minutos)</label>
+      <input type="number" id="cfg-minimo-min" value="20">
+    </div>
+    <button class="btn-ingresar-oficial" onclick="guardarConfiguraciones()">Guardar Cambios</button>
+    <button class="btn-cerrar-modal" onclick="cerrarModal('modal-config')">Cerrar</button>
+  </div>
+</div>
+
+<!-- ================= MODAL STOCK / VENTA ================= -->
+<div id="modal-stock" class="modal-overlay">
+  <div class="dialog-box">
+    <div id="stock-modal-title" class="dialog-title">Productos y Stock</div>
+    <div id="stock-lista" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+    <button class="btn-cerrar-modal" onclick="cerrarModal('modal-stock')">Cerrar</button>
   </div>
 </div>
 
 <script>
-const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-const CHAR_TX_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-const CHAR_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+  // ================= CONFIGURACIÓN BLE EXCLUSIVA DEL SISTEMA POOL 22 =================
+  const BLE_SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+  const BLE_TX_UUID      = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+  const BLE_RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+  const BLE_DEVICE_NAME  = "POOL22_CTRL_SD";
 
-let bleDevice = null, rxChar = null, bleBuffer = "";
-let usuarios = [
-  { user: "Admin", nombre: "Administrador", pin: "1234", rol: "admin", activo: true },
-  { user: "Op1", nombre: "Operador 1", pin: "1111", rol: "operador", activo: true }
-];
-let usuarioActual = null;
+  let bleDevice = null;
+  let bleServer = null;
+  let rxCharacteristic = null;
+  let txCharacteristic = null;
+  let bleConectado = false;
 
-let cfg = {
-  horaDiaSocio: 6000, horaDiaPublico: 7000,
-  horaNocheSocio: 7800, horaNochePublico: 9100,
-  corteMinutos: 30, minCobrable: 20,
-  mantencion: Array(8).fill(false)
-};
+  // ================= USUARIOS OFICIALES =================
+  const USUARIOS_SISTEMA = {
+    "op1":       { pass: "1111", nombre: "Operador 1", rol: "operador" },
+    "cocina":    { pass: "2222", nombre: "Cocina", rol: "cocina" },
+    "admin":     { pass: "1234", nombre: "Administrador", rol: "admin" },
+    "admin_sis": { pass: "9999", nombre: "Admin Sistema", rol: "admin_sis" }
+  };
 
-let productos = [
-  { id: 1, nombre: "Lata Bebida", precio: 1000, stock: 20 },
-  { id: 2, nombre: "Café", precio: 1000, stock: 20 },
-  { id: 3, nombre: "Te", precio: 1000, stock: 20 },
-  { id: 4, nombre: "Galleta Fracc", precio: 1000, stock: 20 },
-  { id: 5, nombre: "Barra chocolate", precio: 1000, stock: 20 },
-  { id: 6, nombre: "Botella de Agua", precio: 1000, stock: 20 },
-  { id: 7, nombre: "Papafrita Tarro", precio: 1000, stock: 20 }
-];
+  let usuarioActual = null;
+  let accionPendienteTrasLogin = null;
+  let mesaSeleccionadaCobro = null;
+  let mesaSeleccionadaProducto = null;
 
-let estadoMesas = Array.from({ length: 8 }, () => ({
-  a: 0, sd: 0, sn: 0, ei: 0, c: []
-}));
-let esNocturnoActual = false;
-let carrito = [];
-let mesaSeleccionadaModal = null;
+  // ================= ESTADO PERSISTENTE LOCAL =================
+  const STORAGE_KEY = "pool22_estado_v22_restaurado";
 
-let turno = {
-  mesasCobradas: 0,
-  ventasDirectas: 0,
-  efectivo: 0,
-  tarjeta: 0,
-  transferencia: 0
-};
+  let estadoApp = {
+    config: {
+      tarifaSocio: 6000,
+      tarifaPublico: 6900,
+      minimoMinutos: 20
+    },
+    productos: [
+      { id: 1, nombre: "Bebida Lata 350cc", precio: 1500, stock: 40 },
+      { id: 2, nombre: "Agua Mineral 500cc", precio: 1200, stock: 30 },
+      { id: 3, nombre: "Cerveza Lata", precio: 2500, stock: 36 },
+      { id: 4, nombre: "Energética", precio: 2200, stock: 24 },
+      { id: 5, nombre: "Café / Té", precio: 1500, stock: 50 },
+      { id: 6, nombre: "Papas Fritas / Snack", precio: 1800, stock: 25 }
+    ],
+    mesas: Array.from({ length: 8 }, (_, i) => ({
+      id: i + 1,
+      activa: false,
+      inicioTimestamp: null,
+      inicioStr: "--:--:--",
+      cobradoMin: 0,
+      consumos: [],
+      ultimosCobros: []
+    })),
+    historialTurno: []
+  };
 
-// Reloj en vivo en barra superior
-function actualizarRelojLocal() {
-  const now = new Date();
-  const f = now.toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const h = now.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  document.getElementById("lblFechaHora").textContent = `${f} ${h}`;
-  if (!rxChar) {
-    const mins = now.getHours() * 60 + now.getMinutes();
-    esNocturnoActual = (mins >= cfg.corteMinutos && mins < 480);
-    document.getElementById("lblTramo").textContent = "Tramo: " + (esNocturnoActual ? "Nocturno" : "Diurno");
+  function cargarEstado() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        estadoApp = { ...estadoApp, ...parsed };
+      }
+    } catch (e) {
+      console.error("Error leyendo estado local:", e);
+    }
   }
-}
-setInterval(actualizarRelojLocal, 1000);
-actualizarRelojLocal();
 
-// Respaldo local en navegador mientras no haya SD
-function guardarRespaldoLocal() {
-  localStorage.setItem("pool22_cfg", JSON.stringify(cfg));
-  localStorage.setItem("pool22_users", JSON.stringify(usuarios));
-  localStorage.setItem("pool22_prods", JSON.stringify(productos));
-  localStorage.setItem("pool22_turno", JSON.stringify(turno));
-}
-
-function cargarRespaldoLocal() {
-  try {
-    const c = JSON.parse(localStorage.getItem("pool22_cfg"));
-    if (c) cfg = { ...cfg, ...c };
-    const u = JSON.parse(localStorage.getItem("pool22_users"));
-    if (Array.isArray(u) && u.length) usuarios = u;
-    const p = JSON.parse(localStorage.getItem("pool22_prods"));
-    if (Array.isArray(p) && p.length) productos = p;
-    const t = JSON.parse(localStorage.getItem("pool22_turno"));
-    if (t && typeof t.efectivo === "number") turno = t;
-  } catch (_) {}
-}
-cargarRespaldoLocal();
-
-function setEstadoIconoBT(conectado) {
-  const btn = document.getElementById("btnConectarBT");
-  btn.classList.toggle("bt-connected", conectado);
-  btn.classList.toggle("bt-disconnected", !conectado);
-  btn.title = conectado ? "Bluetooth Conectado (POOL22_CTRL_SD)" : "Bluetooth Desconectado - Clic para conectar";
-}
-
-function imprimirTicketRawBT(textoPlano) {
-  const escInit = "\x1B\x40";
-  const escCut = "\x1D\x56\x41\x03";
-  const bytes = new TextEncoder().encode(escInit + textoPlano + "\n\n" + escCut);
-  let bin = "";
-  bytes.forEach(b => bin += String.fromCharCode(b));
-  const b64 = btoa(bin);
-  const link = document.createElement("a");
-  link.href = "rawbt:base64," + encodeURIComponent(b64);
-  link.click();
-}
-
-async function enviarComando(cmd) {
-  if (!rxChar) return;
-  const data = new TextEncoder().encode(cmd + "\n");
-  const chunk = 180;
-  for (let i = 0; i < data.length; i += chunk) {
-    await rxChar.writeValue(data.slice(i, i + chunk));
+  function guardarEstado() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoApp));
+    } catch (e) {
+      console.error("Error guardando estado:", e);
+    }
   }
-}
 
-document.getElementById("btnConectarBT").onclick = async () => {
-  try {
+  // ================= RELOJ FECHA / HORA =================
+  function actualizarReloj() {
+    const ahora = new Date();
+    const dd = String(ahora.getDate()).padStart(2, '0');
+    const mm = String(ahora.getMonth() + 1).padStart(2, '0');
+    const yyyy = ahora.getFullYear();
+    const hh = String(ahora.getHours()).padStart(2, '0');
+    const min = String(ahora.getMinutes()).padStart(2, '0');
+    const ss = String(ahora.getSeconds()).padStart(2, '0');
+
+    document.getElementById("lbl-fecha").textContent = `${dd}/${mm}/${yyyy}`;
+    document.getElementById("lbl-hora").textContent = `${hh}:${min}:${ss}`;
+  }
+
+  // ================= CONEXIÓN BLUETOOTH FILTRADA SOLO AL SISTEMA =================
+  async function conectarBluetoothSistema() {
+    const statusBar = document.getElementById("bt-status-bar");
     if (!navigator.bluetooth) {
-      alert("Este navegador no soporta Web Bluetooth. Usa Chrome en Android o PC.");
+      alert("Este navegador no soporta Web Bluetooth. Usa Google Chrome en la tablet.");
       return;
     }
-    bleDevice = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [SERVICE_UUID]
-    });
-    const server = await bleDevice.gatt.connect();
-    const service = await server.getPrimaryService(SERVICE_UUID);
-    const txChar = await service.getCharacteristic(CHAR_TX_UUID);
-    rxChar = await service.getCharacteristic(CHAR_RX_UUID);
 
-    await txChar.startNotifications();
-    txChar.addEventListener("characteristicvaluechanged", (e) => {
-      bleBuffer += new TextDecoder().decode(e.target.value);
-      let idx;
-      while ((idx = bleBuffer.indexOf("\n")) !== -1) {
-        const linea = bleBuffer.slice(0, idx).trim();
-        bleBuffer = bleBuffer.slice(idx + 1);
-        manejarTramaBLE(linea);
+    try {
+      statusBar.textContent = "BUSCANDO DISPOSITIVO DEL SISTEMA...";
+      statusBar.classList.remove("connected");
+
+      // Filtro estricto: SOLO muestra el controlador POOL22 (nunca TVs ni otros equipos)
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [
+          { name: BLE_DEVICE_NAME },
+          { namePrefix: "POOL22" },
+          { services: [BLE_SERVICE_UUID] }
+        ],
+        optionalServices: [BLE_SERVICE_UUID]
+      });
+
+      bleDevice.addEventListener("gattserverdisconnected", onBleDisconnected);
+
+      statusBar.textContent = "CONECTANDO CON CONTROLADOR POOL 22...";
+      bleServer = await bleDevice.gatt.connect();
+      const service = await bleServer.getPrimaryService(BLE_SERVICE_UUID);
+      rxCharacteristic = await service.getCharacteristic(BLE_RX_UUID);
+      txCharacteristic = await service.getCharacteristic(BLE_TX_UUID);
+
+      await txCharacteristic.startNotifications();
+      txCharacteristic.addEventListener("characteristicvaluechanged", manejarNotificacionBle);
+
+      bleConectado = true;
+      statusBar.textContent = `CONECTADO A ${bleDevice.name || BLE_DEVICE_NAME}`;
+      statusBar.classList.add("connected");
+
+      // Sincronizar hora al ESP32
+      const epochSec = Math.floor(Date.now() / 1000);
+      await enviarComandoBle({ cmd: "SYNC_TIME", epoch: epochSec });
+
+      // Si aún no hay operador logueado, abrir pantalla oficial POOL CONTROL tras conectar
+      if (!usuarioActual) {
+        abrirModalLogin(null);
       }
-    });
-
-    bleDevice.addEventListener("gattserverdisconnected", () => {
-      rxChar = null;
-      setEstadoIconoBT(false);
-    });
-
-    setEstadoIconoBT(true);
-    const epochNow = Math.floor(Date.now() / 1000);
-    await enviarComando("SYNC:" + epochNow);
-    await enviarComando("GET_ALL");
-  } catch (err) {
-    setEstadoIconoBT(false);
-    alert("Error de conexión BT: " + err.message);
-  }
-};
-
-let bloqueTag = "", bloqueData = "";
-function manejarTramaBLE(linea) {
-  if (linea.startsWith("STATE:")) {
-    try {
-      const obj = JSON.parse(linea.slice(6));
-      document.getElementById("lblSD").textContent = obj.sd ? "SD OK" : "NVS Prueba (Sin SD)";
-      esNocturnoActual = !!obj.noct;
-      document.getElementById("lblTramo").textContent = "Tramo: " + (esNocturnoActual ? "Nocturno" : "Diurno");
-      if (Array.isArray(obj.m)) estadoMesas = obj.m;
-      renderMesas();
-    } catch (_) {}
-    return;
-  }
-  if (linea.endsWith("_START")) {
-    bloqueTag = linea.replace("_START", "");
-    bloqueData = "";
-    return;
-  }
-  if (linea.includes("_DATA:")) {
-    const pos = linea.indexOf("_DATA:") + 6;
-    bloqueData += linea.slice(pos);
-    return;
-  }
-  if (linea.endsWith("_END") && bloqueTag) {
-    const tag = bloqueTag;
-    const raw = bloqueData;
-    bloqueTag = "";
-    bloqueData = "";
-    try {
-      const parsed = JSON.parse(raw);
-      if (tag === "CFG" && parsed && parsed.horaDiaSocio) { cfg = { ...cfg, ...parsed }; cargarInputsConfig(); }
-      if (tag === "USERS" && Array.isArray(parsed) && parsed.length) { usuarios = parsed; poblarSelectLogin(); renderUsuarios(); }
-      if (tag === "PRODS" && Array.isArray(parsed) && parsed.length) { productos = parsed; renderTodoProductos(); }
-      if (tag === "TURNO" && parsed && typeof parsed.efectivo === "number") { turno = parsed; renderResumen(); }
-      guardarRespaldoLocal();
-    } catch (_) {}
-  }
-}
-
-function calcularMontoTiempo(segDia, segNoch, tipoTarifa) {
-  const totalSeg = segDia + segNoch;
-  if (totalSeg < 60) return { monto: 0, minCob: 0, minDia: 0, minNoch: 0 };
-
-  let minDia = Math.floor(segDia / 60) + ((segDia % 60) >= 31 ? 1 : 0);
-  let minNoch = Math.floor(segNoch / 60) + ((segNoch % 60) >= 31 ? 1 : 0);
-  let sumaMin = minDia + minNoch;
-
-  if (sumaMin < cfg.minCobrable) {
-    const faltan = cfg.minCobrable - sumaMin;
-    if (esNocturnoActual) minNoch += faltan;
-    else minDia += faltan;
-  }
-
-  const valHoraDia = tipoTarifa === "socio" ? cfg.horaDiaSocio : cfg.horaDiaPublico;
-  const valHoraNoch = tipoTarifa === "socio" ? cfg.horaNocheSocio : cfg.horaNochePublico;
-
-  const monto = Math.round((minDia / 60) * valHoraDia + (minNoch / 60) * valHoraNoch);
-  return { monto, minCob: minDia + minNoch, minDia, minNoch };
-}
-
-function calcularConsumosMesa(consArr) {
-  if (!Array.isArray(consArr)) return { total: 0, items: [] };
-  let total = 0;
-  const items = [];
-  consArr.forEach(c => {
-    const p = productos.find(x => x.id === c.id);
-    if (p && c.q > 0) {
-      const sub = p.precio * c.q;
-      total += sub;
-      items.push({ ...p, cant: c.q, sub });
+    } catch (error) {
+      console.warn("Conexión BLE cancelada o fallida:", error);
+      bleConectado = false;
+      statusBar.textContent = "DESCONECTADO - REINTENTAR CONEXIÓN BLUETOOTH";
+      statusBar.classList.remove("connected");
     }
-  });
-  return { total, items };
-}
-
-function renderMesas() {
-  const cont = document.getElementById("gridMesas");
-  cont.innerHTML = "";
-  for (let i = 0; i < 8; i++) {
-    const m = estadoMesas[i];
-    const calcPub = calcularMontoTiempo(m.sd, m.sn, "publico");
-    const calcSoc = calcularMontoTiempo(m.sd, m.sn, "socio");
-    const cons = calcularConsumosMesa(m.c);
-    const div = document.createElement("div");
-    div.className = "card" + (m.a ? " activa" : "");
-    let consHtml = cons.items.map(it => `<li>${it.cant}x ${it.nombre} ($${it.sub.toLocaleString("es-CL")})</li>`).join("");
-    div.innerHTML = `
-      <div class="row" style="justify-content:space-between">
-        <strong>Mesa ${i + 1}</strong>
-        <span class="badge ${m.a ? "on" : ""}">${m.a ? "ENCENDIDA" : "APAGADA"}</span>
-      </div>
-      <p>Día: ${Math.floor(m.sd/60)}m | Noche: ${Math.floor(m.sn/60)}m</p>
-      <p>Público: <strong>$${(calcPub.monto + cons.total).toLocaleString("es-CL")}</strong> | Socio: <strong>$${(calcSoc.monto + cons.total).toLocaleString("es-CL")}</strong></p>
-      <div><small>Productos mesa ($${cons.total.toLocaleString("es-CL")}):</small><ul style="margin:4px 0;padding-left:18px">${consHtml || "<li>Sin productos</li>"}</ul></div>
-      <div class="row">
-        <button class="success" onclick="encenderMesa(${i+1})">Encender</button>
-        <button onclick="abrirAddProdMesa(${i+1})">+ Producto</button>
-        <button class="warn" onclick="abrirCobroMesa(${i+1})">Cobrar</button>
-      </div>
-    `;
-    cont.appendChild(div);
-  }
-}
-
-window.encenderMesa = async (num) => {
-  await enviarComando(`MESA:${num}:ON`);
-  const tramoTxt = esNocturnoActual ? "Nocturno" : "Diurno";
-  const now = new Date();
-  const fechaTxt = now.toLocaleDateString("es-CL");
-  const horaTxt = now.toLocaleTimeString("es-CL");
-  imprimirTicketRawBT(
-    `================================\n` +
-    `            POOL 22\n` +
-    `       APERTURA DE MESA\n` +
-    `================================\n` +
-    `Mesa     : MESA ${num}\n` +
-    `Fecha    : ${fechaTxt}\n` +
-    `Hora Ini : ${horaTxt}\n` +
-    `Segmento : ${tramoTxt.toUpperCase()}\n` +
-    `Operador : ${usuarioActual ? usuarioActual.user : "N/A"}\n` +
-    `================================\n`
-  );
-};
-
-window.abrirAddProdMesa = (num) => {
-  mesaSeleccionadaModal = num;
-  document.getElementById("addMesaTitulo").textContent = `Agregar Producto a Mesa ${num}`;
-  const sel = document.getElementById("selProdMesa");
-  sel.innerHTML = productos.filter(p => p.stock > 0).map(p => `<option value="${p.id}">${p.nombre} ($${p.precio} - Stock: ${p.stock})</option>`).join("");
-  document.getElementById("cantProdMesa").value = 1;
-  document.getElementById("modalAddProdMesa").style.display = "flex";
-};
-
-document.getElementById("btnConfirmarAddMesa").onclick = async () => {
-  const prodId = parseInt(document.getElementById("selProdMesa").value, 10);
-  const cant = parseInt(document.getElementById("cantProdMesa").value, 10) || 1;
-  const prod = productos.find(p => p.id === prodId);
-  if (!prod || prod.stock < cant) { alert("Stock insuficiente"); return; }
-  await enviarComando(`ADDCONS:${mesaSeleccionadaModal}:${prodId}:${cant}`);
-  document.getElementById("modalAddProdMesa").style.display = "none";
-};
-
-document.getElementById("btnCerrarModalAddMesa").onclick = () => {
-  document.getElementById("modalAddProdMesa").style.display = "none";
-};
-
-window.abrirCobroMesa = (num) => {
-  mesaSeleccionadaModal = num;
-  document.getElementById("cobroTitulo").textContent = `Cobrar Mesa ${num}`;
-  actualizarVistaCobro();
-  document.getElementById("modalCobro").style.display = "flex";
-};
-
-function actualizarVistaCobro() {
-  const m = estadoMesas[mesaSeleccionadaModal - 1];
-  const tipo = document.getElementById("cobroTipoTarifa").value;
-  const t = calcularMontoTiempo(m.sd, m.sn, tipo);
-  const cons = calcularConsumosMesa(m.c);
-  const horasStr = `${(t.minCob / 60).toFixed(2)}h (${t.minCob} Minutos)`;
-  let prodLines = cons.items.map(it => `${it.cant}x ${it.nombre} = $${it.sub.toLocaleString("es-CL")}`).join("<br>");
-  document.getElementById("cobroDetalle").innerHTML = `
-    <p>Horas jugadas: <strong>${horasStr}</strong> (Día: ${t.minDia}m / Noche: ${t.minNoch}m)</p>
-    <p>Valor tiempo: <strong>$${t.monto.toLocaleString("es-CL")}</strong></p>
-    <p>Productos:<br>${prodLines || "Ninguno"}</p>
-  `;
-  document.getElementById("cobroTotalFinal").textContent = `Total: $${(t.monto + cons.total).toLocaleString("es-CL")}`;
-}
-
-document.getElementById("cobroTipoTarifa").onchange = actualizarVistaCobro;
-document.getElementById("btnCerrarModalCobro").onclick = () => {
-  document.getElementById("modalCobro").style.display = "none";
-};
-
-document.getElementById("btnConfirmarCobro").onclick = async () => {
-  const num = mesaSeleccionadaModal;
-  const m = estadoMesas[num - 1];
-  const tipo = document.getElementById("cobroTipoTarifa").value;
-  const medio = document.getElementById("cobroMedioPago").value;
-  const t = calcularMontoTiempo(m.sd, m.sn, tipo);
-  const cons = calcularConsumosMesa(m.c);
-  const total = t.monto + cons.total;
-
-  if (medio === "Efectivo") turno.efectivo += total;
-  if (medio === "Tarjeta") turno.tarjeta += total;
-  if (medio === "Transferencia") turno.transferencia += total;
-  turno.mesasCobradas += 1;
-
-  guardarRespaldoLocal();
-  await enviarComando(`MESA:${num}:RESET`);
-  await enviarComando("SET_TURNO:" + JSON.stringify(turno));
-  const now = new Date();
-  const fechaStr = now.toISOString().replace("T", " ").slice(0, 19);
-  await enviarComando(`LOG_COBRO:${fechaStr},${usuarioActual.user},Mesa ${num},${tipo},${t.minDia},${t.minNoch},${t.monto},${cons.total},${total},${medio}`);
-
-  const prodTxt = cons.items.map(it => `  ${it.cant}x ${it.nombre.padEnd(18)} $${it.sub}`).join("\n");
-  imprimirTicketRawBT(
-    `================================\n` +
-    `            POOL 22\n` +
-    `        COMPROBANTE MESA ${num}\n` +
-    `================================\n` +
-    `Fecha    : ${now.toLocaleDateString("es-CL")} ${now.toLocaleTimeString("es-CL")}\n` +
-    `Operador : ${usuarioActual.user}\n` +
-    `Tarifa   : ${tipo.toUpperCase()}\n` +
-    `--------------------------------\n` +
-    `Tiempo   : ${(t.minCob/60).toFixed(2)}h (${t.minCob} Minutos)\n` +
-    `  Diurno : ${t.minDia} min | Noct: ${t.minNoch} min\n` +
-    `Valor Mesa             $${t.monto}\n` +
-    (prodTxt ? `--------------------------------\nProductos Cargados:\n${prodTxt}\nSubtotal Prod.         $${cons.total}\n` : "") +
-    `--------------------------------\n` +
-    `Medio Pago : ${medio}\n` +
-    `TOTAL A PAGAR          $${total}\n` +
-    `================================\n`
-  );
-
-  document.getElementById("modalCobro").style.display = "none";
-  renderResumen();
-};
-
-function renderTodoProductos() {
-  const selV = document.getElementById("selProdVenta");
-  selV.innerHTML = productos.map(p => `<option value="${p.id}" ${p.stock <= 0 ? "disabled" : ""}>${p.nombre} - $${p.precio} (Stock: ${p.stock})</option>`).join("");
-
-  document.getElementById("lblContadorProds").textContent = productos.length;
-  const btnCrear = document.getElementById("btnCrearProducto");
-  const msg40 = document.getElementById("msgLimite40");
-  if (productos.length >= 40) {
-    btnCrear.disabled = true;
-    msg40.textContent = "Límite máximo de 40 productos alcanzado. Elimina 1 producto para crear uno nuevo.";
-  } else {
-    btnCrear.disabled = false;
-    msg40.textContent = "";
   }
 
-  const tb = document.getElementById("tbodyStock");
-  tb.innerHTML = productos.map(p => `
-    <tr>
-      <td>${p.id}</td>
-      <td>${p.nombre}</td>
-      <td>$${p.precio}</td>
-      <td><strong>${p.stock}</strong></td>
-      <td><input id="sumStock_${p.id}" type="number" min="1" value="5" style="width:65px" /> <button onclick="sumarStock(${p.id})">+ Stock</button></td>
-      <td><button class="danger" onclick="eliminarProducto(${p.id})">Eliminar</button></td>
-    </tr>
-  `).join("");
-}
-
-window.sumarStock = async (id) => {
-  const cant = parseInt(document.getElementById("sumStock_" + id).value, 10) || 0;
-  if (cant <= 0) return;
-  const p = productos.find(x => x.id === id);
-  if (p) {
-    p.stock += cant;
-    guardarRespaldoLocal();
-    renderTodoProductos();
-    await enviarComando("SET_PRODS:" + JSON.stringify(productos));
-  }
-};
-
-window.eliminarProducto = async (id) => {
-  productos = productos.filter(x => x.id !== id);
-  guardarRespaldoLocal();
-  renderTodoProductos();
-  await enviarComando("SET_PRODS:" + JSON.stringify(productos));
-};
-
-document.getElementById("btnCrearProducto").onclick = async () => {
-  if (productos.length >= 40) { alert("Máximo 40 productos"); return; }
-  const nombre = document.getElementById("nuevoProdNombre").value.trim();
-  const precio = parseInt(document.getElementById("nuevoProdPrecio").value, 10);
-  const stock = parseInt(document.getElementById("nuevoProdStock").value, 10);
-  if (!nombre || isNaN(precio) || isNaN(stock)) return;
-  const nextId = productos.reduce((m, x) => Math.max(m, x.id), 0) + 1;
-  productos.push({ id: nextId, nombre, precio, stock });
-  document.getElementById("nuevoProdNombre").value = "";
-  guardarRespaldoLocal();
-  renderTodoProductos();
-  await enviarComando("SET_PRODS:" + JSON.stringify(productos));
-};
-
-document.getElementById("btnAgregarCarrito").onclick = () => {
-  const id = parseInt(document.getElementById("selProdVenta").value, 10);
-  const cant = parseInt(document.getElementById("cantVenta").value, 10) || 1;
-  const p = productos.find(x => x.id === id);
-  if (!p || p.stock < cant) { alert("Sin stock suficiente"); return; }
-  const ex = carrito.find(x => x.id === id);
-  if (ex) {
-    if (p.stock < ex.cant + cant) { alert("Stock insuficiente"); return; }
-    ex.cant += cant;
-  } else {
-    carrito.push({ id: p.id, nombre: p.nombre, precio: p.precio, cant });
-  }
-  renderCarrito();
-};
-
-function renderCarrito() {
-  const tb = document.getElementById("tbodyCarrito");
-  let tot = 0;
-  tb.innerHTML = carrito.map((c, idx) => {
-    const sub = c.precio * c.cant;
-    tot += sub;
-    return `<tr><td>${c.nombre}</td><td>${c.cant}</td><td>$${c.precio}</td><td>$${sub}</td><td><button class="danger" onclick="quitarCarrito(${idx})">X</button></td></tr>`;
-  }).join("");
-  document.getElementById("totalCarrito").textContent = tot.toLocaleString("es-CL");
-}
-
-window.quitarCarrito = (idx) => { carrito.splice(idx, 1); renderCarrito(); };
-
-document.getElementById("btnConfirmarVenta").onclick = async () => {
-  if (carrito.length === 0) return;
-  let total = 0;
-  carrito.forEach(c => {
-    total += c.precio * c.cant;
-    const p = productos.find(x => x.id === c.id);
-    if (p) p.stock = Math.max(0, p.stock - c.cant);
-  });
-  const medio = document.getElementById("medioPagoVenta").value;
-  if (medio === "Efectivo") turno.efectivo += total;
-  if (medio === "Tarjeta") turno.tarjeta += total;
-  if (medio === "Transferencia") turno.transferencia += total;
-  turno.ventasDirectas += 1;
-
-  guardarRespaldoLocal();
-  const detalle = carrito.map(c => `${c.cant}x ${c.nombre}`).join(" / ");
-  const now = new Date();
-  const fechaStr = now.toISOString().replace("T", " ").slice(0, 19);
-  await enviarComando("SET_PRODS:" + JSON.stringify(productos));
-  await enviarComando("SET_TURNO:" + JSON.stringify(turno));
-  await enviarComando(`LOG_VENTA:${fechaStr},${usuarioActual.user},"${detalle}",${total},${medio}`);
-
-  const prodLines = carrito.map(c => `  ${c.cant}x ${c.nombre.padEnd(18)} $${c.precio * c.cant}`).join("\n");
-  imprimirTicketRawBT(
-    `================================\n` +
-    `            POOL 22\n` +
-    `         VENTA DIRECTA\n` +
-    `================================\n` +
-    `Fecha    : ${now.toLocaleDateString("es-CL")} ${now.toLocaleTimeString("es-CL")}\n` +
-    `Operador : ${usuarioActual.user}\n` +
-    `--------------------------------\n` +
-    `${prodLines}\n` +
-    `--------------------------------\n` +
-    `Medio Pago : ${medio}\n` +
-    `TOTAL VENTA            $${total}\n` +
-    `================================\n`
-  );
-  carrito = [];
-  renderCarrito();
-  renderTodoProductos();
-  renderResumen();
-};
-
-function renderResumen() {
-  document.getElementById("resMesas").textContent = turno.mesasCobradas;
-  document.getElementById("resVentas").textContent = turno.ventasDirectas;
-  document.getElementById("resEfectivo").textContent = turno.efectivo.toLocaleString("es-CL");
-  document.getElementById("resTarjeta").textContent = turno.tarjeta.toLocaleString("es-CL");
-  document.getElementById("resTransferencia").textContent = turno.transferencia.toLocaleString("es-CL");
-}
-
-function prepararCierre() {
-  document.getElementById("espEfectivo").textContent = turno.efectivo.toLocaleString("es-CL");
-  document.getElementById("espTarjeta").textContent = turno.tarjeta.toLocaleString("es-CL");
-  document.getElementById("espTransferencia").textContent = turno.transferencia.toLocaleString("es-CL");
-  const tb = document.getElementById("tbodyCierreStock");
-  tb.innerHTML = productos.map(p => `
-    <tr>
-      <td>${p.nombre}</td>
-      <td>${p.stock}</td>
-      <td><input class="fisStock" data-id="${p.id}" data-sis="${p.stock}" type="number" min="0" value="${p.stock}" style="width:75px" /></td>
-      <td id="difStock_${p.id}">0</td>
-    </tr>
-  `).join("");
-  document.querySelectorAll(".fisStock").forEach(inp => {
-    inp.oninput = () => {
-      const id = inp.dataset.id;
-      const sis = parseInt(inp.dataset.sis, 10);
-      const fis = parseInt(inp.value, 10) || 0;
-      document.getElementById("difStock_" + id).textContent = fis - sis;
-    };
-  });
-}
-
-document.getElementById("chkSinCuadrarStock").onchange = (e) => {
-  document.getElementById("bloqueConteoStock").style.display = e.target.checked ? "none" : "block";
-};
-
-document.getElementById("btnEjecutarCierre").onclick = async () => {
-  const realEf = parseInt(document.getElementById("realEfectivo").value, 10) || 0;
-  const diffEf = realEf - turno.efectivo;
-  const sinCuadrar = document.getElementById("chkSinCuadrarStock").checked;
-  let estadoStock = "CUADRADO";
-  let desfases = [];
-
-  if (diffEf !== 0) {
-    desfases.push(diffEf < 0 ? `Falto dinero: $${Math.abs(diffEf)}` : `Sobro dinero: $${diffEf}`);
+  function onBleDisconnected() {
+    bleConectado = false;
+    const statusBar = document.getElementById("bt-status-bar");
+    statusBar.textContent = "REINTENTANDO CONEXIÓN BLUETOOTH...";
+    statusBar.classList.remove("connected");
   }
 
-  if (sinCuadrar) {
-    estadoStock = "NO_CUADRADO";
-    desfases.push("Cierre sin cuadrar stock");
-  } else {
-    document.querySelectorAll(".fisStock").forEach(inp => {
-      const sis = parseInt(inp.dataset.sis, 10);
-      const fis = parseInt(inp.value, 10) || 0;
-      if (fis !== sis) {
-        estadoStock = "CON_DIFERENCIA";
-        const p = productos.find(x => x.id === parseInt(inp.dataset.id, 10));
-        desfases.push(`${p ? p.nombre : "Prod"}: dif ${fis - sis}`);
+  async function enviarComandoBle(payloadObj) {
+    if (!bleConectado || !rxCharacteristic) return;
+    try {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(JSON.stringify(payloadObj));
+      await rxCharacteristic.writeValue(data);
+    } catch (e) {
+      console.error("Error enviando comando BLE:", e);
+    }
+  }
+
+  function manejarNotificacionBle(event) {
+    try {
+      const decoder = new TextDecoder();
+      const texto = decoder.decode(event.target.value);
+      const msg = JSON.parse(texto);
+      if (msg && Array.isArray(msg.relays)) {
+        msg.relays.forEach((estadoRelay, idx) => {
+          if (estadoApp.mesas[idx]) {
+            const debeEstarActiva = estadoRelay === 1;
+            if (debeEstarActiva && !estadoApp.mesas[idx].activa) {
+              estadoApp.mesas[idx].activa = true;
+              estadoApp.mesas[idx].inicioTimestamp = Date.now();
+              estadoApp.mesas[idx].inicioStr = formatearHora(new Date());
+            } else if (!debeEstarActiva && estadoApp.mesas[idx].activa) {
+              estadoApp.mesas[idx].activa = false;
+            }
+          }
+        });
+        guardarEstado();
+        renderizarMesas();
       }
+    } catch (e) {
+      console.warn("Notificación BLE no JSON:", e);
+    }
+  }
+
+  // ================= LOGIN OFICIAL POOL CONTROL =================
+  function abrirModalLogin(accionDestino) {
+    accionPendienteTrasLogin = accionDestino;
+    document.getElementById("login-error-msg").style.display = "none";
+    document.getElementById("inp-login-user").value = "";
+    document.getElementById("inp-login-pass").value = "";
+    document.getElementById("modal-login").classList.add("open");
+  }
+
+  function abrirConLogin(seccion) {
+    if (!usuarioActual) {
+      abrirModalLogin(seccion);
+      return;
+    }
+    ejecutarAccionSeccion(seccion);
+  }
+
+  function procesarLoginOficial() {
+    const userInput = document.getElementById("inp-login-user").value.trim().toLowerCase();
+    const passInput = document.getElementById("inp-login-pass").value.trim();
+    const found = USUARIOS_SISTEMA[userInput];
+
+    if (!found || found.pass !== passInput) {
+      document.getElementById("login-error-msg").style.display = "block";
+      return;
+    }
+
+    usuarioActual = { user: userInput, ...found };
+    document.getElementById("lbl-usuario-activo").textContent = `${found.nombre} (${userInput})`;
+    document.getElementById("user-session-strip").classList.add("active");
+    cerrarModal("modal-login");
+
+    if (accionPendienteTrasLogin) {
+      const dest = accionPendienteTrasLogin;
+      accionPendienteTrasLogin = null;
+      ejecutarAccionSeccion(dest);
+    }
+  }
+
+  function cerrarSesionOperador() {
+    usuarioActual = null;
+    document.getElementById("user-session-strip").classList.remove("active");
+  }
+
+  function ejecutarAccionSeccion(seccion) {
+    if (seccion === "resumen") {
+      mostrarResumen();
+    } else if (seccion === "config") {
+      document.getElementById("cfg-tarifa-socio").value = estadoApp.config.tarifaSocio;
+      document.getElementById("cfg-tarifa-publico").value = estadoApp.config.tarifaPublico;
+      document.getElementById("cfg-minimo-min").value = estadoApp.config.minimoMinutos;
+      document.getElementById("modal-config").classList.add("open");
+    } else if (seccion === "stock") {
+      mesaSeleccionadaProducto = null;
+      abrirModalStock();
+    }
+  }
+
+  // ================= CÁLCULOS DE TIEMPO Y TARIFAS =================
+  function formatearHora(dateObj) {
+    return dateObj.toTimeString().slice(0, 8);
+  }
+
+  function formatearCronometro(ms) {
+    const totalSeg = Math.max(0, Math.floor(ms / 1000));
+    const h = String(Math.floor(totalSeg / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSeg % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSeg % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function calcularMontosMesa(mesa) {
+    if (!mesa.activa || !mesa.inicioTimestamp) {
+      return { minutos: 0, socio: 0, publico: 0 };
+    }
+    const elapsedMs = Date.now() - mesa.inicioTimestamp;
+    const totalSeg = Math.floor(elapsedMs / 1000);
+
+    // Primer minuto gratis al encender por error
+    if (totalSeg < 60) {
+      return { minutos: 0, socio: 0, publico: 0 };
+    }
+
+    const minReales = Math.ceil(totalSeg / 60);
+    const minCobrables = Math.max(estadoApp.config.minimoMinutos, minReales);
+
+    const socio = Math.round((minCobrables / 60) * estadoApp.config.tarifaSocio);
+    const publico = Math.round((minCobrables / 60) * estadoApp.config.tarifaPublico);
+
+    return { minutos: minReales, socio, publico };
+  }
+
+  function calcularTotalConsumos(mesa) {
+    return (mesa.consumos || []).reduce((acc, item) => acc + (item.precio * item.cant), 0);
+  }
+
+  function formatoPesos(valor) {
+    return "$" + Number(valor || 0).toLocaleString("es-CL");
+  }
+
+  // ================= ACCIONES DE MESA =================
+  async function toggleMesa(idMesa) {
+    const mesa = estadoApp.mesas.find(m => m.id === idMesa);
+    if (!mesa) return;
+
+    if (!mesa.activa) {
+      mesa.activa = true;
+      mesa.inicioTimestamp = Date.now();
+      mesa.inicioStr = formatearHora(new Date());
+      guardarEstado();
+      renderizarMesas();
+      await enviarComandoBle({ cmd: "RELAY", mesa: idMesa, state: 1 });
+    }
+  }
+
+  function abrirCobrarMesa(idMesa) {
+    const mesa = estadoApp.mesas.find(m => m.id === idMesa);
+    if (!mesa) return;
+    const calc = calcularMontosMesa(mesa);
+    const totalProd = calcularTotalConsumos(mesa);
+
+    if (!mesa.activa && totalProd === 0) return;
+
+    mesaSeleccionadaCobro = idMesa;
+    document.getElementById("cobrar-titulo").textContent = `Cobrar Mesa ${idMesa}`;
+    document.getElementById("cobrar-detalle").innerHTML = `
+      <div>• Tiempo transcurrido: <strong>${calc.minutos} min</strong></div>
+      <div>• Valor Tiempo Socio: <strong>${formatoPesos(calc.socio)}</strong></div>
+      <div>• Valor Tiempo Público: <strong>${formatoPesos(calc.publico)}</strong></div>
+      <div>• Productos en mesa: <strong>${formatoPesos(totalProd)}</strong></div>
+      <hr style="border-color:#243049; margin:8px 0;">
+      <div style="color:#f59e0b; font-weight:800;">Total Socio: ${formatoPesos(calc.socio + totalProd)} | Total Público: ${formatoPesos(calc.publico + totalProd)}</div>
+    `;
+    document.getElementById("modal-cobrar-mesa").classList.add("open");
+  }
+
+  async function confirmarCobroMesa(tipoTarifa) {
+    const mesa = estadoApp.mesas.find(m => m.id === mesaSeleccionadaCobro);
+    if (!mesa) return;
+
+    const calc = calcularMontosMesa(mesa);
+    const totalProd = calcularTotalConsumos(mesa);
+    const valorTiempo = tipoTarifa === "Socio" ? calc.socio : calc.publico;
+    const totalFinal = valorTiempo + totalProd;
+
+    if (totalFinal > 0 || calc.minutos > 0) {
+      const registro = {
+        inicio: mesa.inicioStr,
+        minutos: calc.minutos,
+        tarifa: tipoTarifa,
+        total: totalFinal
+      };
+      mesa.ultimosCobros.unshift(registro);
+      if (mesa.ultimosCobros.length > 3) mesa.ultimosCobros.pop();
+
+      estadoApp.historialTurno.push({
+        mesa: mesa.id,
+        fecha: new Date().toLocaleTimeString("es-CL"),
+        ...registro
+      });
+    }
+
+    // Apagar relé y reiniciar mesa
+    mesa.activa = false;
+    mesa.inicioTimestamp = null;
+    mesa.inicioStr = "--:--:--";
+    mesa.cobradoMin = calc.minutos;
+    mesa.consumos = [];
+
+    guardarEstado();
+    cerrarModal("modal-cobrar-mesa");
+    renderizarMesas();
+    await enviarComandoBle({ cmd: "RELAY", mesa: mesa.id, state: 0 });
+  }
+
+  function abrirUltimosCobros(idMesa) {
+    const mesa = estadoApp.mesas.find(m => m.id === idMesa);
+    if (!mesa) return;
+
+    document.getElementById("modal-cobros-title").textContent = `Últimos 3 Cobros - Mesa ${idMesa}`;
+    const tbody = document.getElementById("tbody-ultimos-cobros");
+    tbody.innerHTML = "";
+
+    if (!mesa.ultimosCobros || mesa.ultimosCobros.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:14px;">Sin cobros registrados aún</td></tr>`;
+    } else {
+      mesa.ultimosCobros.forEach((c, idx) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>#${idx + 1}</td>
+            <td>${c.inicio}</td>
+            <td>${c.minutos} min</td>
+            <td>${c.tarifa}</td>
+            <td style="text-align:right; color:#ffffff; font-weight:800;">${formatoPesos(c.total)}</td>
+          </tr>
+        `;
+      });
+    }
+
+    document.getElementById("modal-cobros").classList.add("open");
+  }
+
+  // ================= PRODUCTOS / STOCK =================
+  function abrirAgregarProductoMesa(idMesa) {
+    mesaSeleccionadaProducto = idMesa;
+    abrirModalStock();
+  }
+
+  function abrirModalStock() {
+    const title = document.getElementById("stock-modal-title");
+    title.textContent = mesaSeleccionadaProducto
+      ? `Agregar Producto a Mesa ${mesaSeleccionadaProducto}`
+      : "Stock de Productos";
+
+    const lista = document.getElementById("stock-lista");
+    lista.innerHTML = "";
+
+    estadoApp.productos.forEach(prod => {
+      const btnHtml = mesaSeleccionadaProducto
+        ? `<button class="btn-add-prod-mini" onclick="agregarProductoAMesa(${prod.id})">+ Agregar</button>`
+        : `<button class="btn-add-prod-mini" style="background:#059669;" onclick="sumarStock(${prod.id})">+1 Stock</button>`;
+
+      lista.innerHTML += `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:10px; border-radius:8px; border:1px solid #243049;">
+          <div>
+            <div style="font-size:13px; font-weight:700;">${prod.nombre}</div>
+            <div style="font-size:11px; color:#94a3b8;">${formatoPesos(prod.precio)} | Stock: ${prod.stock}</div>
+          </div>
+          ${btnHtml}
+        </div>
+      `;
+    });
+
+    document.getElementById("modal-stock").classList.add("open");
+  }
+
+  function agregarProductoAMesa(idProd) {
+    const mesa = estadoApp.mesas.find(m => m.id === mesaSeleccionadaProducto);
+    const prod = estadoApp.productos.find(p => p.id === idProd);
+    if (!mesa || !prod || prod.stock <= 0) return;
+
+    prod.stock -= 1;
+    const existente = mesa.consumos.find(c => c.id === prod.id);
+    if (existente) {
+      existente.cant += 1;
+    } else {
+      mesa.consumos.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cant: 1 });
+    }
+
+    guardarEstado();
+    abrirModalStock();
+    renderizarMesas();
+  }
+
+  function sumarStock(idProd) {
+    const prod = estadoApp.productos.find(p => p.id === idProd);
+    if (!prod) return;
+    prod.stock += 1;
+    guardarEstado();
+    abrirModalStock();
+  }
+
+  // ================= RESUMEN Y CONFIGURACIÓN =================
+  function mostrarResumen() {
+    const totalRecaudado = estadoApp.historialTurno.reduce((acc, r) => acc + r.total, 0);
+    const totalSesiones = estadoApp.historialTurno.length;
+    document.getElementById("resumen-contenido").innerHTML = `
+      <div>• Total Sesiones Cobradas: <strong>${totalSesiones}</strong></div>
+      <div>• Total Recaudado Turno: <strong style="color:#10b981;">${formatoPesos(totalRecaudado)}</strong></div>
+      <div>• Tarifa Hora Socio: <strong>${formatoPesos(estadoApp.config.tarifaSocio)}</strong></div>
+      <div>• Tarifa Hora Público: <strong>${formatoPesos(estadoApp.config.tarifaPublico)}</strong></div>
+    `;
+    document.getElementById("modal-resumen").classList.add("open");
+  }
+
+  function guardarConfiguraciones() {
+    estadoApp.config.tarifaSocio = Number(document.getElementById("cfg-tarifa-socio").value) || 6000;
+    estadoApp.config.tarifaPublico = Number(document.getElementById("cfg-tarifa-publico").value) || 6900;
+    estadoApp.config.minimoMinutos = Number(document.getElementById("cfg-minimo-min").value) || 20;
+    guardarEstado();
+    cerrarModal("modal-config");
+    renderizarMesas();
+  }
+
+  function cerrarModal(idModal) {
+    document.getElementById(idModal).classList.remove("open");
+  }
+
+  // ================= RENDERIZADO DE TARJETAS DE MESA (DISEÑO ORIGINAL) =================
+  function renderizarMesas() {
+    const cont = document.getElementById("mesas-container");
+    cont.innerHTML = "";
+
+    estadoApp.mesas.forEach(mesa => {
+      const calc = calcularMontosMesa(mesa);
+      const totalProd = calcularTotalConsumos(mesa);
+      const cronometroStr = mesa.activa && mesa.inicioTimestamp
+        ? formatearCronometro(Date.now() - mesa.inicioTimestamp)
+        : "00:00:00";
+
+      const puedeCobrar = mesa.activa || totalProd > 0;
+      const textoCobrar = totalProd > 0
+        ? `COBRAR / ${formatoPesos(totalProd)}`
+        : `COBRAR / 0`;
+
+      cont.innerHTML += `
+        <section class="mesa-card ${mesa.activa ? 'en-uso' : ''}">
+          <div class="mesa-top">
+            <div class="mesa-name">Mesa ${mesa.id}</div>
+            <span class="badge-estado ${mesa.activa ? 'badge-uso' : 'badge-disponible'}">
+              ${mesa.activa ? 'EN USO' : 'DISPONIBLE'}
+            </span>
+          </div>
+
+          <div class="mesa-meta">
+            Inicio: ${mesa.inicioStr} | Cobrado: ${mesa.activa ? calc.minutos : mesa.cobradoMin} min
+          </div>
+
+          <div class="timer-box" id="timer-mesa-${mesa.id}">
+            ${cronometroStr}
+          </div>
+
+          <div class="tarifas-grid">
+            <div class="tarifa-box">
+              <div class="tarifa-label">Socio</div>
+              <div class="tarifa-val">${formatoPesos(calc.socio)}</div>
+            </div>
+            <div class="tarifa-box">
+              <div class="tarifa-label">Público</div>
+              <div class="tarifa-val">${formatoPesos(calc.publico)}</div>
+            </div>
+          </div>
+
+          <div class="consumo-mini">
+            <span>Consumo mesa: <strong>${formatoPesos(totalProd)}</strong></span>
+            <button class="btn-add-prod-mini" onclick="abrirAgregarProductoMesa(${mesa.id})">+ Producto</button>
+          </div>
+
+          <div class="mesa-actions-grid">
+            <button class="btn-mesa ${mesa.activa ? 'btn-apagar-disabled' : 'btn-encender'}"
+                    ${mesa.activa ? 'disabled' : ''}
+                    onclick="toggleMesa(${mesa.id})">
+              ${mesa.activa ? 'APAGAR' : 'ENCENDER'}
+            </button>
+            <button class="btn-mesa btn-cobrar ${puedeCobrar ? 'activo' : ''}"
+                    onclick="abrirCobrarMesa(${mesa.id})">
+              ${textoCobrar}
+            </button>
+          </div>
+
+          <button class="btn-ultimos" onclick="abrirUltimosCobros(${mesa.id})">
+            Últimos 3 Cobros
+          </button>
+        </section>
+      `;
     });
   }
 
-  const obsTxt = desfases.length ? desfases.join(" | ") : "Sin desfases";
-  const now = new Date();
-  const fechaStr = now.toISOString().replace("T", " ").slice(0, 19);
-  const acta =
-    `================================\n` +
-    `     CIERRE DE TURNO POOL 22\n` +
-    `================================\n` +
-    `Fecha    : ${now.toLocaleDateString("es-CL")} ${now.toLocaleTimeString("es-CL")}\n` +
-    `Operador : ${usuarioActual.user}\n` +
-    `--------------------------------\n` +
-    `Mesas Cobradas : ${turno.mesasCobradas}\n` +
-    `Ventas Directas: ${turno.ventasDirectas}\n` +
-    `Esperado Efec. : $${turno.efectivo}\n` +
-    `Real Efectivo  : $${realEf}\n` +
-    `Dif. Efectivo  : $${diffEf}\n` +
-    `Tarjeta        : $${turno.tarjeta}\n` +
-    `Transferencia  : $${turno.transferencia}\n` +
-    `--------------------------------\n` +
-    `Estado Stock   : ${estadoStock}\n` +
-    `Desfases       : ${obsTxt}\n` +
-    `================================\n`;
+  // ================= INICIALIZACIÓN =================
+  cargarEstado();
+  actualizarReloj();
+  renderizarMesas();
 
-  document.getElementById("ultimoActaCierre").textContent = acta;
-  imprimirTicketRawBT(acta);
+  setInterval(() => {
+    actualizarReloj();
+    // Actualizar cronómetros y montos en tiempo real sin perder estado
+    estadoApp.mesas.forEach(mesa => {
+      if (mesa.activa && mesa.inicioTimestamp) {
+        const timerEl = document.getElementById(`timer-mesa-${mesa.id}`);
+        if (timerEl) {
+          timerEl.textContent = formatearCronometro(Date.now() - mesa.inicioTimestamp);
+        }
+      }
+    });
+  }, 1000);
 
-  await enviarComando(`LOG_CIERRE:${fechaStr},${usuarioActual.user},${turno.efectivo},${realEf},${diffEf},${turno.tarjeta},${turno.transferencia},${estadoStock},"${obsTxt}"`);
-  turno = { mesasCobradas: 0, ventasDirectas: 0, efectivo: 0, tarjeta: 0, transferencia: 0 };
-  guardarRespaldoLocal();
-  await enviarComando("SET_TURNO:" + JSON.stringify(turno));
-  renderResumen();
-  prepararCierre();
-};
-
-function cargarInputsConfig() {
-  document.getElementById("cfgHoraDiaSocio").value = cfg.horaDiaSocio;
-  document.getElementById("cfgHoraDiaPublico").value = cfg.horaDiaPublico;
-  document.getElementById("cfgHoraNocheSocio").value = cfg.horaNocheSocio;
-  document.getElementById("cfgHoraNochePublico").value = cfg.horaNochePublico;
-  document.getElementById("cfgCorteMin").value = cfg.corteMinutos;
-  document.getElementById("cfgMinCobrable").value = cfg.minCobrable;
-}
-
-document.getElementById("btnGuardarCfg").onclick = async () => {
-  cfg.horaDiaSocio = parseInt(document.getElementById("cfgHoraDiaSocio").value, 10) || 6000;
-  cfg.horaDiaPublico = parseInt(document.getElementById("cfgHoraDiaPublico").value, 10) || 7000;
-  cfg.horaNocheSocio = parseInt(document.getElementById("cfgHoraNocheSocio").value, 10) || 7800;
-  cfg.horaNochePublico = parseInt(document.getElementById("cfgHoraNochePublico").value, 10) || 9100;
-  cfg.corteMinutos = parseInt(document.getElementById("cfgCorteMin").value, 10) || 0;
-  cfg.minCobrable = parseInt(document.getElementById("cfgMinCobrable").value, 10) || 20;
-  guardarRespaldoLocal();
-  await enviarComando("SET_CFG:" + JSON.stringify(cfg));
-  alert("Configuración guardada.");
-};
-
-function renderUsuarios() {
-  document.getElementById("tbodyUsuarios").innerHTML = usuarios.map(u => `
-    <tr><td>${u.user}</td><td>${u.nombre}</td><td>${u.pin}</td><td>${u.rol}</td><td>${u.activo ? "Activo" : "Inactivo"}</td></tr>
-  `).join("");
-}
-
-document.getElementById("btnGuardarUsuario").onclick = async () => {
-  const user = document.getElementById("usrLogin").value.trim();
-  const nombre = document.getElementById("usrNombre").value.trim() || user;
-  const pin = document.getElementById("usrPin").value.trim();
-  const rol = document.getElementById("usrRol").value;
-  if (!user || !pin) return;
-  const idx = usuarios.findIndex(x => x.user.toLowerCase() === user.toLowerCase());
-  if (idx >= 0) usuarios[idx] = { ...usuarios[idx], nombre, pin, rol, activo: true };
-  else usuarios.push({ user, nombre, pin, rol, activo: true });
-  guardarRespaldoLocal();
-  poblarSelectLogin();
-  renderUsuarios();
-  await enviarComando("SET_USERS:" + JSON.stringify(usuarios));
-};
-
-function poblarSelectLogin() {
-  const sel = document.getElementById("loginUsuario");
-  sel.innerHTML = usuarios.filter(u => u.activo).map(u => `<option value="${u.user}">${u.user} (${u.rol})</option>`).join("");
-}
-
-document.getElementById("btnIngresar").onclick = () => {
-  const uName = document.getElementById("loginUsuario").value;
-  const pin = document.getElementById("loginPin").value.trim();
-  const found = usuarios.find(u => u.user === uName && u.pin === pin && u.activo);
-  if (!found) { alert("PIN incorrecto"); return; }
-  usuarioActual = found;
-  document.getElementById("lblUsuarioActivo").textContent = `${found.user} (${found.rol})`;
-  document.getElementById("tabConfig").classList.toggle("hidden", found.rol !== "admin");
-  document.getElementById("loginPin").value = "";
-  document.getElementById("modalLogin").style.display = "none";
-  mostrarVista("vistaMesas");
-};
-
-document.getElementById("btnCambiarUsuario").onclick = () => {
-  poblarSelectLogin();
-  document.getElementById("modalLogin").style.display = "flex";
-};
-
-function mostrarVista(id) {
-  ["vistaMesas", "vistaVentaDirecta", "vistaStock", "vistaResumen", "vistaCierre", "vistaConfig"].forEach(v => {
-    document.getElementById(v).classList.toggle("hidden", v !== id);
-  });
-  if (id === "vistaStock") renderTodoProductos();
-  if (id === "vistaCierre") prepararCierre();
-  if (id === "vistaResumen") renderResumen();
-  if (id === "vistaConfig") { cargarInputsConfig(); renderUsuarios(); }
-}
-
-document.getElementById("tabMesas").onclick = () => mostrarVista("vistaMesas");
-document.getElementById("tabVentaDirecta").onclick = () => { renderTodoProductos(); mostrarVista("vistaVentaDirecta"); };
-document.getElementById("tabStock").onclick = () => mostrarVista("vistaStock");
-document.getElementById("tabResumen").onclick = () => mostrarVista("vistaResumen");
-document.getElementById("tabCierre").onclick = () => mostrarVista("vistaCierre");
-document.getElementById("tabConfig").onclick = () => {
-  if (!usuarioActual || usuarioActual.rol !== "admin") return;
-  mostrarVista("vistaConfig");
-};
-
-poblarSelectLogin();
-renderMesas();
-renderTodoProductos();
-cargarInputsConfig();
+  // Refrescar montos cada 15 segundos
+  setInterval(() => {
+    if (estadoApp.mesas.some(m => m.activa)) {
+      renderizarMesas();
+    }
+  }, 15000);
 </script>
 </body>
 </html>
