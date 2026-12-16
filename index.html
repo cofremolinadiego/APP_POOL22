@@ -739,6 +739,121 @@ function instalarAppEnTelefono() {
 }
 
 // ============================================================================
+// IMPRESIÓN DIRECTA POR WEBUSB (ESC/POS 58-VII-U 58mm / 384 dots - SIN BOTÓN)
+// ============================================================================
+let usbDevice = null;
+let usbInterfaceNumber = 0;
+let usbOutEndpoint = null;
+let usbConectado = false;
+let conectandoUSB = false;
+
+function actualizarEstadoUSB(conectado) {
+  usbConectado = conectado;
+}
+
+async function abrirEndpointSalidaUSB(dev) {
+  if (!dev.opened) {
+    await dev.open();
+  }
+  if (dev.configuration === null) {
+    await dev.selectConfiguration(1);
+  }
+  const interfaces = dev.configuration.interfaces;
+  for (const iface of interfaces) {
+    const alt = iface.alternate;
+    if (!alt || !Array.isArray(alt.endpoints)) continue;
+    const outEp = alt.endpoints.find((e) => e.direction === "out");
+    if (outEp) {
+      try {
+        await dev.claimInterface(iface.interfaceNumber);
+        usbInterfaceNumber = iface.interfaceNumber;
+        usbOutEndpoint = outEp.endpointNumber;
+        return true;
+      } catch (e) {}
+    }
+  }
+  throw new Error("No se encontró endpoint USB de salida disponible en la impresora");
+}
+
+async function asegurarImpresoraUSB() {
+  if (conectandoUSB) return false;
+  if (!("usb" in navigator) || !navigator.usb) {
+    return false;
+  }
+  try {
+    conectandoUSB = true;
+    if (!usbDevice && navigator.usb.getDevices) {
+      const devs = await navigator.usb.getDevices();
+      if (devs && devs.length > 0) {
+        usbDevice = devs[0];
+      }
+    }
+    if (!usbDevice) {
+      usbDevice = await navigator.usb.requestDevice({ filters: [] });
+    }
+    await abrirEndpointSalidaUSB(usbDevice);
+    actualizarEstadoUSB(true);
+    return true;
+  } catch (err) {
+    usbDevice = null;
+    usbOutEndpoint = null;
+    actualizarEstadoUSB(false);
+    return false;
+  } finally {
+    conectandoUSB = false;
+  }
+}
+
+function normalizarTextoTermico58(texto) {
+  return String(texto || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E\r\n]/g, " ");
+}
+
+async function enviarTicketWebUSB(textoTicket) {
+  if (!usbDevice || !usbOutEndpoint) {
+    const ok = await asegurarImpresoraUSB();
+    if (!ok || !usbDevice || !usbOutEndpoint) return false;
+  }
+  try {
+    await abrirEndpointSalidaUSB(usbDevice);
+    actualizarEstadoUSB(true);
+
+    const limpio = normalizarTextoTermico58(textoTicket);
+    const lineas = limpio.split(/\r?\n/).map((ln) => ln.slice(0, 32)).join("\n");
+
+    const initCmd = new Uint8Array([0x1B, 0x40]); // ESC @ inicializar impresora
+    const alignLeft = new Uint8Array([0x1B, 0x61, 0x00]); // ESC a 0 alineación izquierda
+    const cuerpo = new TextEncoder().encode(lineas + "\n\n\n");
+    const cutCmd = new Uint8Array([0x1D, 0x56, 0x42, 0x00]); // GS V B 0 corte si aplica
+
+    const totalLen = initCmd.length + alignLeft.length + cuerpo.length + cutCmd.length;
+    const payload = new Uint8Array(totalLen);
+    let offset = 0;
+    payload.set(initCmd, offset); offset += initCmd.length;
+    payload.set(alignLeft, offset); offset += alignLeft.length;
+    payload.set(cuerpo, offset); offset += cuerpo.length;
+    payload.set(cutCmd, offset);
+
+    await usbDevice.transferOut(usbOutEndpoint, payload);
+    return true;
+  } catch (err) {
+    actualizarEstadoUSB(false);
+    return false;
+  }
+}
+
+if ("usb" in navigator && navigator.usb) {
+  navigator.usb.addEventListener("disconnect", (ev) => {
+    if (usbDevice && ev.device === usbDevice) {
+      usbOutEndpoint = null;
+      actualizarEstadoUSB(false);
+    }
+  });
+}
+
+// ============================================================================
 // BASE DE DATOS LOCAL PERSISTENTE (IndexedDB + Respaldo LocalStorage)
 // ============================================================================
 const DB_NAME = "SalonPool22DB_v224";
@@ -1062,6 +1177,18 @@ async function inicializarApp() {
     document.getElementById("viewApp").style.display = "none";
   }
 
+  if ("usb" in navigator && navigator.usb && navigator.usb.getDevices) {
+    navigator.usb.getDevices().then(async (devs) => {
+      if (devs && devs.length > 0) {
+        try {
+          usbDevice = devs[0];
+          await abrirEndpointSalidaUSB(usbDevice);
+          actualizarEstadoUSB(true);
+        } catch (e) {}
+      }
+    }).catch(() => {});
+  }
+
   setInterval(() => {
     if (!bleConectado) {
       const now = new Date();
@@ -1295,7 +1422,6 @@ async function conectarBluetooth() {
     }
     const ok = await enlazarGATT();
     if (!ok) {
-      // Si el dispositivo en caché falló, solicitar selección limpia una sola vez
       bleDevice = await navigator.bluetooth.requestDevice({
         filters: [{ services: [SERVICE_UUID] }],
         optionalServices: [SERVICE_UUID]
@@ -1325,7 +1451,6 @@ async function enlazarGATT() {
 
     actualizarEstadoBLE(true, "BT");
 
-    // Sincronización limpia y espaciada (firmware v22.0)
     setTimeout(async () => {
       if (!bleConectado) return;
       const epoch = Math.floor(Date.now() / 1000) - (new Date().getTimezoneOffset() * 60);
@@ -1392,7 +1517,6 @@ async function enviarComandoBLE(cmd) {
 }
 
 async function enviarProductosAESP32() {
-  // Firmware v22.0 gestiona catálogo localmente; no se envían comandos no soportados
   return;
 }
 
@@ -1688,7 +1812,16 @@ function mostrarTicketImpresion(titulo, textoTicket, soloImprimir = false) {
   }
   document.getElementById("modalTicket").style.display = "block";
 
-  setTimeout(() => {
+  setTimeout(async () => {
+    const enviadoUSB = await enviarTicketWebUSB(textoTicket);
+    if (enviadoUSB) {
+      if (timerAutoTicket) {
+        clearTimeout(timerAutoTicket);
+        timerAutoTicket = null;
+      }
+      document.getElementById("modalTicket").style.display = "none";
+      return;
+    }
     try { window.print(); } catch (e) {}
   }, 150);
 
@@ -1814,7 +1947,6 @@ function quitarProductoDeMesa(itemIdx) {
 }
 
 function sincronizarProductosBLE() {
-  // Firmware v22.0 no utiliza PRODSYNC; se evita tráfico BLE innecesario
   return;
 }
 
