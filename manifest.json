@@ -3,15 +3,15 @@
   "name": "Pool 22",
   "short_name": "Pool 22",
   "description": "Sistema de control y cobro de mesas para Pool 22",
-  "start_url": "https://cofremolinadiego.github.io/APP_POOL22/",
-  "scope": "https://cofremolinadiego.github.io/APP_POOL22/",
+  "start_url": "https://github.io",
+  "scope": "https://github.io",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "https://cofremolinadiego.github.io/APP_POOL22/icon.png",
+      "src": "https://github.io",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
